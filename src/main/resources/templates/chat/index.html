@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Chat nhóm', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">Chat nhóm học tập</h1>
+            <p class="admin-header__subtitle">Trao đổi trực tiếp với thành viên trong nhóm của bạn.</p>
+        </div>
+        <a th:href="@{/groups}" class="btn btn--secondary">Quản lý nhóm</a>
+    </div>
+
+    <div class="empty-state card" th:if="${#lists.isEmpty(myGroups)}">
+        <p class="empty-state__title">Bạn chưa tham gia nhóm học nào</p>
+        <p class="empty-state__desc">Hãy tạo nhóm mới hoặc chấp nhận lời mời để bắt đầu trò chuyện.</p>
+        <a th:href="@{/groups}" class="btn btn--primary">Đi tới Nhóm học tập</a>
+    </div>
+
+    <div th:if="${!#lists.isEmpty(myGroups)}" style="display: grid; grid-template-columns: 260px 1fr; gap: var(--space-4); align-items: start;">
+        <!-- Danh sach nhom ben trai -->
+        <aside class="card">
+            <h2 class="profile-section__title">Nhóm của bạn</h2>
+            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2);">
+                <li th:each="g : ${myGroups}">
+                    <a th:href="@{/chat(groupId=${g.id})}"
+                       th:class="${activeGroup != null and activeGroup.id == g.id} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'"
+                       style="width: 100%; justify-content: flex-start; text-align: left;"
+                       th:text="${g.name}"></a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Khung chat ben phai -->
+        <section class="card" th:if="${activeGroup != null}">
+            <div class="admin-header" style="margin-bottom: var(--space-3);">
+                <div>
+                    <h2 class="profile-section__title" style="margin-bottom: 0;" th:text="${activeGroup.name}"></h2>
+                    <p class="text-muted" th:text="|${activeGroup.subjectCode} - ${activeGroup.currentMemberCount} thành viên|"></p>
+                </div>
+                <span id="wsStatus" class="status-pill">Đang kết nối...</span>
+            </div>
+
+            <!-- Phan trang lich su (xem tin nhan cu hon) -->
+            <div class="pagination" th:if="${historyPage.totalPages > 1}" style="margin-bottom: var(--space-3);">
+                <a class="btn btn--secondary btn--sm"
+                   th:if="${historyPage.hasNext()}"
+                   th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number + 1})}">Xem tin nhắn cũ hơn</a>
+                <span class="pagination__info" th:text="|Trang ${historyPage.number + 1} / ${historyPage.totalPages}|"></span>
+                <a class="btn btn--secondary btn--sm"
+                   th:if="${historyPage.hasPrevious()}"
+                   th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number - 1})}">Tin nhắn mới hơn</a>
+            </div>
+
+            <!-- Danh sach tin nhan -->
+            <div id="chatMessages"
+                 style="min-height: 280px; max-height: 440px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-3); margin-bottom: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2);">
+                <p id="emptyChatHint" class="text-muted" th:if="${#lists.isEmpty(messages)}">Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</p>
+                <div th:each="msg : ${messages}"
+                     style="padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-subtle);">
+                    <div style="display: flex; justify-content: space-between; font-size: var(--text-xs); margin-bottom: 4px;">
+                        <strong th:text="${msg.senderName}"></strong>
+                        <span class="text-muted" th:text="${#temporals.format(msg.sentAt, 'HH:mm dd/MM')}"></span>
+                    </div>
+                    <p style="margin: 0; white-space: pre-wrap;" th:text="${msg.content}"></p>
+                </div>
+            </div>
+
+            <p id="typingIndicator" class="text-muted" style="min-height: 20px; font-size: var(--text-sm); margin-bottom: var(--space-2);"></p>
+
+            <!-- Form gui tin nhan (ho tro ca WebSocket STOMP va POST HTTP fallback) -->
+            <form id="chatForm"
+                  th:action="@{/chat/{id}/messages(id=${activeGroup.id})}"
+                  th:object="${messageForm}"
+                  method="post"
+                  style="display: flex; gap: var(--space-2);">
+                <input class="form-field__input" type="text" id="chatInput" th:field="*{content}"
+                       maxlength="2000" required placeholder="Nhập tin nhắn cho nhóm..." autocomplete="off">
+                <button type="submit" class="btn btn--primary">Gửi</button>
+            </form>
+        </section>
+    </div>
+
+    <!-- Client STOMP 1.2 nhe qua WebSocket thuan (khong can thu vien ngoai) -->
+    <script th:if="${activeGroup != null}" th:inline="javascript">
+        (function () {
+            const groupId = [[${activeGroup.id}]];
+            const currentUserId = [[${currentUserId}]];
+            const messagesBox = document.getElementById('chatMessages');
+            const emptyHint = document.getElementById('emptyChatHint');
+            const chatForm = document.getElementById('chatForm');
+            const chatInput = document.getElementById('chatInput');
+            const statusEl = document.getElementById('wsStatus');
+            const typingEl = document.getElementById('typingIndicator');
+
+            if (messagesBox) {
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
+
+            let ws = null;
+            let connected = false;
+            let typingTimeout = null;
+            let lastTypingSent = 0;
+
+            function buildFrame(command, headers, body) {
+                let frame = command + '\n';
+                for (const [k, v] of Object.entries(headers || {})) {
+                    frame += k + ':' + v + '\n';
+                }
+                frame += '\n' + (body || '') + '\0';
+                return frame;
+            }
+
+            function appendMessage(msg) {
+                if (emptyHint) {
+                    emptyHint.remove();
+                }
+                const wrapper = document.createElement('div');
+                wrapper.style.padding = 'var(--space-2) var(--space-3)';
+                wrapper.style.borderRadius = 'var(--radius-md)';
+                wrapper.style.background = 'var(--surface-subtle)';
+
+                const header = document.createElement('div');
+                header.style.display = 'flex';
+                header.style.justifyContent = 'space-between';
+                header.style.fontSize = 'var(--text-xs)';
+                header.style.marginBottom = '4px';
+
+                const sender = document.createElement('strong');
+                sender.textContent = msg.senderName || 'Thành viên';
+
+                const time = document.createElement('span');
+                time.className = 'text-muted';
+                const d = msg.sentAt ? new Date(msg.sentAt) : new Date();
+                time.textContent = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+                header.appendChild(sender);
+                header.appendChild(time);
+
+                const body = document.createElement('p');
+                body.style.margin = '0';
+                body.style.whiteSpace = 'pre-wrap';
+                body.textContent = msg.content || '';
+
+                wrapper.appendChild(header);
+                wrapper.appendChild(body);
+                messagesBox.appendChild(wrapper);
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
+
+            function handleStompFrame(raw) {
+                const parts = raw.split('\0');
+                for (const part of parts) {
+                    if (!part.trim()) continue;
+                    const idx = part.indexOf('\n\n');
+                    if (idx === -1) continue;
+                    const headerLines = part.substring(0, idx).split('\n');
+                    const command = headerLines[0].trim();
+                    const body = part.substring(idx + 2);
+
+                    if (command === 'CONNECTED') {
+                        connected = true;
+                        statusEl.textContent = 'Trực tuyến';
+                        statusEl.className = 'status-pill status-pill--active';
+                        ws.send(buildFrame('SUBSCRIBE', { id: 'sub-msg', destination: '/topic/groups/' + groupId }));
+                        ws.send(buildFrame('SUBSCRIBE', { id: 'sub-typing', destination: '/topic/groups/' + groupId + '/typing' }));
+                    } else if (command === 'MESSAGE') {
+                        let dest = '';
+                        for (let i = 1; i < headerLines.length; i++) {
+                            if (headerLines[i].startsWith('destination:')) {
+                                dest = headerLines[i].substring('destination:'.length).trim();
+                            }
+                        }
+                        try {
+                            const data = JSON.parse(body);
+                            if (dest.endsWith('/typing')) {
+                                if (data.userId !== currentUserId) {
+                                    typingEl.textContent = (data.fullName || 'Ai đó') + ' đang gõ...';
+                                    clearTimeout(typingTimeout);
+                                    typingTimeout = setTimeout(() => { typingEl.textContent = ''; }, 2000);
+                                }
+                            } else {
+                                typingEl.textContent = '';
+                                appendMessage(data);
+                            }
+                        } catch (e) {
+                            // Bo qua payload loi
+                        }
+                    }
+                }
+            }
+
+            function connect() {
+                const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+                ws = new WebSocket(proto + window.location.host + '/ws');
+                ws.onopen = function () {
+                    ws.send(buildFrame('CONNECT', { 'accept-version': '1.2', 'heart-beat': '0,0' }));
+                };
+                ws.onmessage = function (event) {
+                    handleStompFrame(event.data);
+                };
+                ws.onclose = function () {
+                    connected = false;
+                    statusEl.textContent = 'Ngoại tuyến';
+                    statusEl.className = 'status-pill';
+                };
+            }
+
+            connect();
+
+            chatInput.addEventListener('input', function () {
+                const now = Date.now();
+                if (connected && now - lastTypingSent > 1500) {
+                    lastTypingSent = now;
+                    ws.send(buildFrame('SEND', {
+                        destination: '/app/chat/' + groupId + '/typing',
+                        'content-type': 'application/json'
+                    }, '{}'));
+                }
+            });
+
+            chatForm.addEventListener('submit', function (e) {
+                if (connected) {
+                    e.preventDefault();
+                    const text = chatInput.value.trim();
+                    if (!text) return;
+                    ws.send(buildFrame('SEND', {
+                        destination: '/app/chat/' + groupId,
+                        'content-type': 'application/json'
+                    }, JSON.stringify({ content: text })));
+                    chatInput.value = '';
+                }
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
