@@ -84,12 +84,14 @@
                 <thead>
                     <tr>
                         <th>Sinh viên được mời</th>
+                        <th>Email</th>
                         <th>Trạng thái</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr th:each="inv : ${group.pendingInvitations}">
                         <td th:text="${inv.invitedUserName}"></td>
+                        <td th:text="${inv.invitedUserEmail}"></td>
                         <td><span class="status-pill" th:text="${inv.status.displayName}"></span></td>
                     </tr>
                 </tbody>

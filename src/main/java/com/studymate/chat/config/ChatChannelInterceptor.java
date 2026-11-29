@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 @Component
 public class ChatChannelInterceptor implements ChannelInterceptor {
 
-    private static final Pattern TOPIC_GROUP_PATTERN = Pattern.compile("^/topic/groups/(\\d+)(?:/typing)?$");
+    private static final Pattern TOPIC_GROUP_PATTERN = Pattern.compile("^/topic/groups/(\\d+)(?:/typing|/events)?$");
     private static final Pattern APP_CHAT_PATTERN = Pattern.compile("^/app/chat/(\\d+)(?:/typing)?$");
 
     private final GroupService groupService;

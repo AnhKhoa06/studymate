@@ -205,7 +205,10 @@ public class GroupServiceImpl implements GroupService {
         if (groupMemberRepository.existsByGroupIdAndUserId(groupId, targetUser.getId())) {
             throw new GroupRuleException("Sinh viên này đã là thành viên của nhóm");
         }
-        if (groupInvitationRepository.existsByGroupIdAndInvitedUserId(groupId, targetUser.getId())) {
+
+        Optional<GroupInvitation> existingOpt = groupInvitationRepository
+                .findByGroupIdAndInvitedUserId(groupId, targetUser.getId());
+        if (existingOpt.isPresent() && existingOpt.get().getStatus() == InvitationStatus.PENDING) {
             throw new GroupRuleException("Đã tồn tại lời mời cho sinh viên này trong nhóm");
         }
 
@@ -214,12 +217,14 @@ public class GroupServiceImpl implements GroupService {
             throw new GroupRuleException("Nhóm đã đạt sức chứa tối đa (" + group.getMaxMembers() + " thành viên)");
         }
 
-        GroupInvitation invitation = new GroupInvitation();
+        // Tái sử dụng bản ghi cũ (ACCEPTED/DECLINED) để không vi phạm UNIQUE(group_id, invited_user_id)
+        GroupInvitation invitation = existingOpt.orElseGet(GroupInvitation::new);
         invitation.setGroup(group);
         invitation.setInvitedUserId(targetUser.getId());
         invitation.setInvitedById(leaderId);
         invitation.setStatus(InvitationStatus.PENDING);
         invitation.setCreatedAt(LocalDateTime.now());
+        invitation.setRespondedAt(null);
         groupInvitationRepository.save(invitation);
 
         eventPublisher.publishEvent(new InvitationSentEvent(
@@ -397,6 +402,7 @@ public class GroupServiceImpl implements GroupService {
                 group.getSubjectName(),
                 inv.getInvitedUserId(),
                 invitedProfile != null ? invitedProfile.fullName() : "Sinh viên #" + inv.getInvitedUserId(),
+                invitedProfile != null ? invitedProfile.email() : "",
                 inv.getInvitedById(),
                 inviterProfile != null ? inviterProfile.fullName() : "Sinh viên #" + inv.getInvitedById(),
                 inv.getStatus(),

@@ -2014,6 +2014,28 @@ a:hover {
   overflow: hidden;
 }
 
+.card + .data-table-card,
+.data-table-card + .data-table-card,
+.data-table-card + .card {
+  margin-top: var(--space-5);
+}
+
+.data-table-card > .profile-section__title {
+  padding: var(--space-4) var(--space-5) 0;
+  margin: 0;
+}
+
+.data-table-card > .admin-header {
+  padding: var(--space-4) var(--space-5) 0;
+  margin-bottom: 0;
+  align-items: center;
+}
+
+.data-table-card > .empty-state,
+.data-table-card > p {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
 .data-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -2736,4 +2758,710 @@ a:hover {
     height: min(540px, calc(100dvh - var(--nav-bottom-height) - 24px));
     max-height: calc(100dvh - var(--nav-bottom-height) - 24px);
   }
+}
+
+/* ============================================================
+   CHAT NHOM REALTIME (/chat) - PHONG CACH MESSENGER
+   ============================================================ */
+.chat-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.chat-panel {
+  height: calc(100dvh - 205px);
+  min-height: 440px;
+  max-height: 680px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+.chat-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chat-status::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--danger);
+  flex-shrink: 0;
+}
+
+.chat-status--online::before {
+  background: #22c55e;
+}
+
+.chat-status--offline::before {
+  background: var(--danger);
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  padding: var(--space-2) 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.chat-messages::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-time-divider {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: var(--space-3) 0 var(--space-2);
+  user-select: none;
+}
+
+.chat-sender-name {
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  line-height: 1.2;
+  margin: var(--space-2) 0 0 36px;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.chat-row--me {
+  justify-content: flex-end;
+}
+
+.chat-row--other {
+  justify-content: flex-start;
+}
+
+.chat-row--group-start {
+  margin-top: var(--space-2);
+}
+
+.chat-row__avatar-slot {
+  width: 28px;
+  min-width: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chat-row__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft, var(--surface));
+  color: var(--primary);
+  border: var(--border-width) solid var(--border-light);
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.chat-bubble {
+  max-width: min(70%, 480px);
+  padding: 8px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+  border-radius: 18px;
+}
+
+.chat-bubble--me {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.chat-bubble--me.chat-bubble--single {
+  border-radius: 18px;
+}
+
+.chat-bubble--me.chat-bubble--first {
+  border-radius: 18px 18px 4px 18px;
+}
+
+.chat-bubble--me.chat-bubble--middle {
+  border-radius: 18px 4px 4px 18px;
+}
+
+.chat-bubble--me.chat-bubble--last {
+  border-radius: 18px 4px 18px 18px;
+}
+
+.chat-bubble--other {
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--border-light);
+}
+
+.chat-bubble--other.chat-bubble--single {
+  border-radius: 18px;
+}
+
+.chat-bubble--other.chat-bubble--first {
+  border-radius: 18px 18px 18px 4px;
+}
+
+.chat-bubble--other.chat-bubble--middle {
+  border-radius: 4px 18px 18px 4px;
+}
+
+.chat-bubble--other.chat-bubble--last {
+  border-radius: 4px 18px 18px 18px;
+}
+
+.chat-bubble--image {
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.chat-image-card {
+  position: relative;
+  display: inline-block;
+  border-radius: 14px;
+  overflow: hidden;
+  border: var(--border-width) solid var(--border-light);
+  background: var(--surface);
+}
+
+.chat-image {
+  display: block;
+  max-width: 240px;
+  max-height: 260px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.chat-image-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--easing-std);
+}
+
+.chat-image-card:hover .chat-image-actions,
+.chat-image-card:focus-within .chat-image-actions {
+  opacity: 1;
+}
+
+.chat-image-action-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--duration-fast) var(--easing-std), transform var(--duration-fast) var(--easing-std);
+}
+
+.chat-image-action-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+.chat-typing {
+  min-height: 18px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.chat-composer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.chat-composer {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 6px 6px 14px;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.chat-composer:focus-within {
+  border-color: var(--border-focus);
+  outline: var(--border-width-thick) solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.chat-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: var(--border-width) solid var(--border-light);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-std), border-color var(--duration-fast) var(--easing-std);
+}
+
+.chat-icon-btn:hover {
+  background: var(--overlay);
+  border-color: var(--border);
+}
+
+.chat-composer__input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  padding: 8px 4px;
+  min-width: 0;
+}
+
+.chat-composer__input:focus {
+  outline: none;
+}
+
+.chat-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 23, 42, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.chat-lightbox__img {
+  max-width: min(92vw, 1100px);
+  max-height: 88vh;
+  border-radius: var(--radius-lg);
+  object-fit: contain;
+  box-shadow: var(--shadow-md);
+}
+
+.chat-lightbox__close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chat-lightbox__close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@media (max-width: 768px) {
+  .chat-layout {
+    grid-template-columns: 1fr;
+  }
+  .chat-panel {
+    height: calc(100dvh - 240px);
+    min-height: 380px;
+  }
+}
+
+/* --- Context menu (chuot phai) --- */
+.chat-context-menu {
+  position: fixed;
+  z-index: 1050;
+  min-width: 150px;
+  background: var(--bg);
+  border: var(--border-width) solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 4px 0;
+  animation: chatCtxFadeIn var(--duration-fast) var(--easing-std);
+}
+
+@keyframes chatCtxFadeIn {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.chat-context-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 16px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--duration-fast) var(--easing-std);
+}
+
+.chat-context-menu__item:hover {
+  background: var(--overlay);
+}
+
+.chat-context-menu__item--danger {
+  color: var(--danger);
+}
+
+.chat-context-menu__item--danger:hover {
+  background: rgba(239, 68, 68, 0.08);
+}
+
+/* --- Reply preview (thanh tren khung nhap) --- */
+.chat-reply-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border-left: 3px solid var(--primary);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0;
+  flex-shrink: 0;
+  animation: chatCtxFadeIn var(--duration-fast) var(--easing-std);
+}
+
+.chat-reply-preview__body {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.chat-reply-preview__name {
+  font-weight: var(--weight-semibold);
+  color: var(--primary);
+}
+
+.chat-reply-preview__text {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
+.chat-reply-preview__close {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+}
+
+.chat-reply-preview__close:hover {
+  background: var(--overlay);
+  color: var(--text);
+}
+
+/* --- Reply quote (hien thi trong bubble) --- */
+.chat-reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--primary);
+  border-radius: 2px var(--radius-sm) var(--radius-sm) 2px;
+  background: rgba(2, 132, 199, 0.08);
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.chat-bubble--me .chat-reply-quote {
+  border-left-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.chat-reply-quote__name {
+  font-weight: var(--weight-semibold);
+  color: var(--primary);
+}
+
+.chat-bubble--me .chat-reply-quote__name {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-reply-quote__text {
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.chat-bubble--me .chat-reply-quote__text {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* --- Emoji picker & reaction strip (hien khi hover / co reaction) --- */
+.chat-row {
+  position: relative;
+}
+
+.chat-row--has-reactions {
+  margin-bottom: 18px;
+}
+
+.chat-bubble-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  max-width: min(70%, 480px);
+}
+
+.chat-bubble-wrap .chat-bubble {
+  max-width: 100%;
+}
+
+.chat-emoji-picker {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--bg);
+  border: var(--border-width) solid var(--border-light);
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--easing-std);
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.chat-emoji-picker::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+
+.chat-row--me .chat-emoji-picker { right: 0; left: auto; }
+.chat-row--other .chat-emoji-picker { left: 0; right: auto; }
+
+.chat-reaction-strip:hover .chat-emoji-picker {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chat-emoji-picker__btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--easing-std), background var(--duration-fast) var(--easing-std);
+  padding: 0;
+}
+
+.chat-emoji-picker__btn:hover {
+  transform: scale(1.25);
+  background: var(--overlay);
+}
+
+.chat-emoji-picker__btn--active {
+  background: var(--overlay);
+}
+
+.chat-emoji-picker__clear {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  margin-left: 2px;
+  padding: 0;
+}
+
+.chat-emoji-picker__clear:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+/* --- Reaction strip (badge hinh chu nhat nho ben trai + icon tron ben phai) --- */
+.chat-reaction-strip {
+  position: absolute;
+  bottom: -16px;
+  right: -2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--easing-std);
+}
+
+.chat-row--other .chat-reaction-strip {
+  left: 6px;
+  right: auto;
+}
+
+.chat-reaction-strip--visible,
+.chat-bubble-wrap:hover .chat-reaction-strip {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.chat-reaction-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.chat-reaction-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: var(--border-width) solid var(--border-light);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: transform var(--duration-fast) var(--easing-std);
+}
+
+.chat-reaction-badge:hover {
+  transform: scale(1.06);
+}
+
+.chat-reaction-badge__emoji {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.chat-reaction-badge__count {
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.chat-reaction-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  border: var(--border-width) solid var(--border-light);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+  transition: transform var(--duration-fast) var(--easing-std), color var(--duration-fast) var(--easing-std);
+}
+
+.chat-reaction-circle .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.chat-reaction-circle:hover {
+  transform: scale(1.12);
+}
+
+/* --- Trash icon cho anh cua minh --- */
+.chat-image-action-btn--danger:hover {
+  background: var(--danger);
+}
+
+/* --- Bo cuc composer khi co reply preview --- */
+.chat-composer-wrap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }

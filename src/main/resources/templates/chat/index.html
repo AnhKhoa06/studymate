@@ -3,7 +3,7 @@
       th:replace="~{layout/student :: layout('Chat nhóm', ~{::content})}">
 <body>
 <div th:fragment="content">
-    <div class="admin-header">
+    <div class="admin-header" style="margin-bottom: var(--space-3);">
         <div>
             <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">Chat nhóm học tập</h1>
             <p class="admin-header__subtitle">Trao đổi trực tiếp với thành viên trong nhóm của bạn.</p>
@@ -17,7 +17,7 @@
         <a th:href="@{/groups}" class="btn btn--primary">Đi tới Nhóm học tập</a>
     </div>
 
-    <div th:if="${!#lists.isEmpty(myGroups)}" style="display: grid; grid-template-columns: 260px 1fr; gap: var(--space-4); align-items: start;">
+    <div th:if="${!#lists.isEmpty(myGroups)}" class="chat-layout">
         <!-- Danh sach nhom ben trai -->
         <aside class="card">
             <h2 class="profile-section__title">Nhóm của bạn</h2>
@@ -31,18 +31,19 @@
             </ul>
         </aside>
 
-        <!-- Khung chat ben phai -->
-        <section class="card" th:if="${activeGroup != null}">
-            <div class="admin-header" style="margin-bottom: var(--space-3);">
+        <!-- Khung chat ben phai (gon trong 1 man hinh) -->
+        <section class="card chat-panel" th:if="${activeGroup != null}">
+            <div class="chat-panel__header">
                 <div>
                     <h2 class="profile-section__title" style="margin-bottom: 0;" th:text="${activeGroup.name}"></h2>
-                    <p class="text-muted" th:text="|${activeGroup.subjectCode} - ${activeGroup.currentMemberCount} thành viên|"></p>
+                    <p class="text-muted" style="font-size: var(--text-xs);"
+                       th:text="|${activeGroup.subjectCode} - ${activeGroup.currentMemberCount} thành viên|"></p>
                 </div>
-                <span id="wsStatus" class="status-pill">Đang kết nối...</span>
+                <span id="wsStatus" class="status-pill chat-status chat-status--offline">Đang kết nối...</span>
             </div>
 
             <!-- Phan trang lich su (xem tin nhan cu hon) -->
-            <div class="pagination" th:if="${historyPage.totalPages > 1}" style="margin-bottom: var(--space-3);">
+            <div class="pagination" th:if="${historyPage.totalPages > 1}" style="margin: 0; flex-shrink: 0;">
                 <a class="btn btn--secondary btn--sm"
                    th:if="${historyPage.hasNext()}"
                    th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number + 1})}">Xem tin nhắn cũ hơn</a>
@@ -52,56 +53,778 @@
                    th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number - 1})}">Tin nhắn mới hơn</a>
             </div>
 
-            <!-- Danh sach tin nhan -->
-            <div id="chatMessages"
-                 style="min-height: 280px; max-height: 440px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-3); margin-bottom: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2);">
+            <!-- Danh sach tin nhan (an thanh cuon, cuon muot ben trong) -->
+            <div id="chatMessages" class="chat-messages">
                 <p id="emptyChatHint" class="text-muted" th:if="${#lists.isEmpty(messages)}">Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</p>
-                <div th:each="msg : ${messages}"
-                     style="padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-subtle);">
-                    <div style="display: flex; justify-content: space-between; font-size: var(--text-xs); margin-bottom: 4px;">
-                        <strong th:text="${msg.senderName}"></strong>
-                        <span class="text-muted" th:text="${#temporals.format(msg.sentAt, 'HH:mm dd/MM')}"></span>
-                    </div>
-                    <p style="margin: 0; white-space: pre-wrap;" th:text="${msg.content}"></p>
-                </div>
             </div>
 
-            <p id="typingIndicator" class="text-muted" style="min-height: 20px; font-size: var(--text-sm); margin-bottom: var(--space-2);"></p>
+            <p id="typingIndicator" class="chat-typing"></p>
 
-            <!-- Form gui tin nhan (ho tro ca WebSocket STOMP va POST HTTP fallback) -->
-            <form id="chatForm"
-                  th:action="@{/chat/{id}/messages(id=${activeGroup.id})}"
-                  th:object="${messageForm}"
-                  method="post"
-                  style="display: flex; gap: var(--space-2);">
-                <input class="form-field__input" type="text" id="chatInput" th:field="*{content}"
-                       maxlength="2000" required placeholder="Nhập tin nhắn cho nhóm..." autocomplete="off">
-                <button type="submit" class="btn btn--primary">Gửi</button>
-            </form>
+            <!-- Composer wrapper (reply preview + form) -->
+            <div class="chat-composer-wrap">
+                <div id="replyPreview" class="chat-reply-preview" hidden>
+                    <div class="chat-reply-preview__body">
+                        <div class="chat-reply-preview__name" id="replyPreviewName"></div>
+                        <div class="chat-reply-preview__text" id="replyPreviewText"></div>
+                    </div>
+                    <button type="button" id="replyPreviewClose" class="chat-reply-preview__close" aria-label="Hủy trả lời">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="chat-composer-row">
+                    <input type="file" id="chatImageInput" accept="image/*" hidden>
+                    <button type="button" id="chatImageBtn" class="chat-icon-btn"
+                            title="Gửi ảnh" aria-label="Gửi ảnh">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path d="m21 15-5-5L5 21"/>
+                        </svg>
+                    </button>
+                    <form id="chatForm"
+                          th:action="@{/chat/{id}/messages(id=${activeGroup.id})}"
+                          th:object="${messageForm}"
+                          method="post"
+                          class="chat-composer">
+                        <input class="chat-composer__input" type="text" id="chatInput" th:field="*{content}"
+                               maxlength="2000" required placeholder="Nhập tin nhắn cho nhóm..." autocomplete="off">
+                        <button type="submit" class="assistant-send-btn" title="Gửi tin nhắn" aria-label="Gửi tin nhắn">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
         </section>
     </div>
 
-    <!-- Client STOMP 1.2 nhe qua WebSocket thuan (khong can thu vien ngoai) -->
+    <!-- Modal xem anh phong to -->
+    <div id="chatLightbox" class="chat-lightbox" hidden role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+        <button type="button" id="chatLightboxClose" class="chat-lightbox__close" aria-label="Đóng ảnh">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+        </button>
+        <img id="chatLightboxImg" class="chat-lightbox__img" src="" alt="Ảnh phóng to">
+    </div>
+
+    <!-- Popup chia se sang nhom hoc tap khac -->
+    <div id="chatShareModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="chatShareTitle">
+        <div class="card modal-card" style="max-width: 400px;">
+            <div class="modal-card__head">
+                <h2 id="chatShareTitle" class="modal-card__title">Chia sẻ sang nhóm</h2>
+                <button type="button" id="chatShareClose" class="btn btn--secondary btn--sm" aria-label="Đóng">Đóng</button>
+            </div>
+            <form id="chatShareForm" class="modal-card__form">
+                <div class="form-field">
+                    <label class="form-field__label" for="chatShareGroupSelect">Chọn nhóm nhận</label>
+                    <select id="chatShareGroupSelect" class="form-field__input" required>
+                        <option th:each="g : ${myGroups}" th:value="${g.id}" th:text="${g.name}"></option>
+                    </select>
+                </div>
+                <p id="chatShareFeedback" class="text-muted" style="font-size: var(--text-xs); margin: 0;" hidden></p>
+                <div class="modal-card__actions">
+                    <button type="button" id="chatShareCancel" class="btn btn--secondary btn--sm">Hủy</button>
+                    <button type="submit" id="chatShareSubmit" class="btn btn--primary btn--sm">Chia sẻ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Client STOMP 1.2 + Messenger grouping + Reply + Reaction + Context menu + Delete -->
     <script th:if="${activeGroup != null}" th:inline="javascript">
         (function () {
-            const groupId = [[${activeGroup.id}]];
-            const currentUserId = [[${currentUserId}]];
+            const groupId = /*[[${activeGroup.id}]]*/ 0;
+            const currentUserId = /*[[${currentUserId}]]*/ 0;
+            const initialMessages = /*[[${messages}]]*/ [];
+
             const messagesBox = document.getElementById('chatMessages');
             const emptyHint = document.getElementById('emptyChatHint');
             const chatForm = document.getElementById('chatForm');
             const chatInput = document.getElementById('chatInput');
+            const imageBtn = document.getElementById('chatImageBtn');
+            const imageInput = document.getElementById('chatImageInput');
             const statusEl = document.getElementById('wsStatus');
             const typingEl = document.getElementById('typingIndicator');
 
-            if (messagesBox) {
-                messagesBox.scrollTop = messagesBox.scrollHeight;
-            }
+            const lightbox = document.getElementById('chatLightbox');
+            const lightboxImg = document.getElementById('chatLightboxImg');
+            const lightboxClose = document.getElementById('chatLightboxClose');
+
+            const shareModal = document.getElementById('chatShareModal');
+            const shareForm = document.getElementById('chatShareForm');
+            const shareSelect = document.getElementById('chatShareGroupSelect');
+            const shareClose = document.getElementById('chatShareClose');
+            const shareCancel = document.getElementById('chatShareCancel');
+            const shareSubmit = document.getElementById('chatShareSubmit');
+            const shareFeedback = document.getElementById('chatShareFeedback');
+
+            const replyPreview = document.getElementById('replyPreview');
+            const replyPreviewName = document.getElementById('replyPreviewName');
+            const replyPreviewText = document.getElementById('replyPreviewText');
+            const replyPreviewClose = document.getElementById('replyPreviewClose');
+
+            const csrfInput = chatForm ? chatForm.querySelector('input[name="_csrf"]') : null;
+            const csrfToken = csrfInput ? csrfInput.value : '';
 
             let ws = null;
             let connected = false;
             let typingTimeout = null;
             let lastTypingSent = 0;
+            let shareTargetMessageId = null;
+            let activeContextMenu = null;
 
+            // Reply state
+            let replyState = { id: null, senderName: null, content: null };
+
+            const renderedList = [];
+
+            /* ============= UTILS ============= */
+            function parseDate(raw) {
+                if (!raw) return new Date();
+                const d = new Date(raw);
+                return isNaN(d.getTime()) ? new Date() : d;
+            }
+
+            function isSameDay(a, b) {
+                return a.getFullYear() === b.getFullYear()
+                    && a.getMonth() === b.getMonth()
+                    && a.getDate() === b.getDate();
+            }
+
+            function formatTimeDivider(d, includeDate) {
+                const hhmm = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                if (!includeDate) return hhmm;
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                return dd + '/' + mm + ' ' + hhmm;
+            }
+
+            function isSameCluster(a, b) {
+                if (!a || !b) return false;
+                if (a.senderId !== b.senderId) return false;
+                return Math.abs(parseDate(b.sentAt).getTime() - parseDate(a.sentAt).getTime()) <= 5 * 60 * 1000;
+            }
+
+            function isFirstMessageOfDay(prev, curr) {
+                if (!prev) return true;
+                return !isSameDay(parseDate(prev.sentAt), parseDate(curr.sentAt));
+            }
+
+            function shouldShowTimeDivider(prev, curr) {
+                if (!prev) return true;
+                if (isFirstMessageOfDay(prev, curr)) return true;
+                return Math.abs(parseDate(curr.sentAt).getTime() - parseDate(prev.sentAt).getTime()) > 15 * 60 * 1000;
+            }
+
+            function getInitial(name) {
+                const clean = (name || 'T').trim();
+                return clean ? clean.charAt(0).toUpperCase() : 'T';
+            }
+
+            function truncate(str, max) {
+                if (!str) return '';
+                return str.length > max ? str.substring(0, max) + '...' : str;
+            }
+
+            /* ============= REPLY ============= */
+            function setReply(id, senderName, content) {
+                replyState = { id: id, senderName: senderName, content: content };
+                if (replyPreviewName) replyPreviewName.textContent = 'Trả lời ' + senderName;
+                if (replyPreviewText) replyPreviewText.textContent = truncate(content, 60);
+                if (replyPreview) replyPreview.removeAttribute('hidden');
+                if (chatInput) chatInput.focus();
+            }
+
+            function clearReply() {
+                replyState = { id: null, senderName: null, content: null };
+                if (replyPreview) replyPreview.setAttribute('hidden', '');
+            }
+
+            if (replyPreviewClose) replyPreviewClose.addEventListener('click', clearReply);
+
+            /* ============= CONTEXT MENU ============= */
+            function closeContextMenu() {
+                if (activeContextMenu) {
+                    activeContextMenu.remove();
+                    activeContextMenu = null;
+                }
+            }
+
+            document.addEventListener('click', closeContextMenu);
+            document.addEventListener('scroll', closeContextMenu, true);
+
+            function showContextMenu(e, msg) {
+                e.preventDefault();
+                closeContextMenu();
+                const isMe = msg.senderId === currentUserId;
+                const menu = document.createElement('div');
+                menu.className = 'chat-context-menu';
+
+                // Trả lời
+                const replyBtn = document.createElement('button');
+                replyBtn.type = 'button';
+                replyBtn.className = 'chat-context-menu__item';
+                replyBtn.innerHTML = '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 17-5-5 5-5"/><path d="M4 12h12a4 4 0 0 1 0 8h-1"/></svg>Trả lời';
+                replyBtn.addEventListener('click', function () {
+                    var content = msg.imageUrl ? '[Hình ảnh]' : (msg.content || '');
+                    setReply(msg.id, msg.senderName || 'Thành viên', content);
+                    closeContextMenu();
+                });
+                menu.appendChild(replyBtn);
+
+                // Chia sẻ
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.className = 'chat-context-menu__item';
+                shareBtn.innerHTML = '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>Chia sẻ';
+                shareBtn.addEventListener('click', function () {
+                    openShareModal(msg.id);
+                    closeContextMenu();
+                });
+                menu.appendChild(shareBtn);
+
+                // Xóa (chỉ tin nhắn của mình)
+                if (isMe) {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'chat-context-menu__item chat-context-menu__item--danger';
+                    deleteBtn.innerHTML = '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Xóa';
+                    deleteBtn.addEventListener('click', function () {
+                        closeContextMenu();
+                        deleteMessage(msg.id);
+                    });
+                    menu.appendChild(deleteBtn);
+                }
+
+                document.body.appendChild(menu);
+                activeContextMenu = menu;
+
+                // Vị trí menu
+                const rect = menu.getBoundingClientRect();
+                let x = e.clientX;
+                let y = e.clientY;
+                if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 8;
+                if (y + rect.height > window.innerHeight) y = window.innerHeight - rect.height - 8;
+                menu.style.left = x + 'px';
+                menu.style.top = y + 'px';
+            }
+
+            /* ============= DELETE ============= */
+            async function deleteMessage(messageId) {
+                const params = new URLSearchParams();
+                if (csrfToken) params.append('_csrf', csrfToken);
+                try {
+                    const res = await fetch('/chat/messages/' + messageId, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: params.toString(),
+                        credentials: 'same-origin'
+                    });
+                    if (res.ok) {
+                        removeMessageFromList(messageId);
+                    }
+                } catch (err) {
+                    // Lỗi mạng, bỏ qua
+                }
+            }
+
+            function removeMessageFromList(messageId) {
+                const idx = renderedList.findIndex(m => m.id === messageId);
+                if (idx !== -1) {
+                    renderedList.splice(idx, 1);
+                    renderAllMessages();
+                }
+            }
+
+            /* ============= REACTION ============= */
+            const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '😡'];
+            const HEART_OUTLINE_SVG = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+            function hasAnyReactions(msg) {
+                if (!msg || !msg.reactions) return false;
+                return Object.values(msg.reactions).some(c => c > 0);
+            }
+
+            async function sendReaction(messageId, emoji) {
+                const params = new URLSearchParams();
+                params.append('type', emoji);
+                if (csrfToken) params.append('_csrf', csrfToken);
+                try {
+                    const res = await fetch('/chat/messages/' + messageId + '/react', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: params.toString(),
+                        credentials: 'same-origin'
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const msg = renderedList.find(m => m.id === messageId);
+                        if (msg) {
+                            msg.reactions = data.reactions || {};
+                            msg.currentUserReaction = data.currentUserReaction || emoji;
+                            updateMessageReactionUI(messageId);
+                        }
+                    }
+                } catch (err) {
+                    // Lỗi mạng
+                }
+            }
+
+            async function clearReaction(messageId) {
+                const params = new URLSearchParams();
+                if (csrfToken) params.append('_csrf', csrfToken);
+                try {
+                    const res = await fetch('/chat/messages/' + messageId + '/react', {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        body: params.toString(),
+                        credentials: 'same-origin'
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const msg = renderedList.find(m => m.id === messageId);
+                        if (msg) {
+                            msg.reactions = data.reactions || {};
+                            msg.currentUserReaction = null;
+                            updateMessageReactionUI(messageId);
+                        }
+                    }
+                } catch (err) {
+                    // Lỗi mạng
+                }
+            }
+
+            function buildEmojiPicker(msg) {
+                const picker = document.createElement('div');
+                picker.className = 'chat-emoji-picker';
+
+                REACTION_EMOJIS.forEach(function (emoji) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'chat-emoji-picker__btn' + (msg.currentUserReaction === emoji ? ' chat-emoji-picker__btn--active' : '');
+                    btn.textContent = emoji;
+                    btn.title = 'Thả ' + emoji;
+                    btn.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        sendReaction(msg.id, emoji);
+                    });
+                    picker.appendChild(btn);
+                });
+
+                if (msg.currentUserReaction) {
+                    const clearBtn = document.createElement('button');
+                    clearBtn.type = 'button';
+                    clearBtn.className = 'chat-emoji-picker__clear';
+                    clearBtn.title = 'Bỏ biểu cảm';
+                    clearBtn.setAttribute('aria-label', 'Bỏ biểu cảm');
+                    clearBtn.textContent = '✕';
+                    clearBtn.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        clearReaction(msg.id);
+                    });
+                    picker.appendChild(clearBtn);
+                }
+                return picker;
+            }
+
+            function buildReactionStrip(msg) {
+                const strip = document.createElement('div');
+                const anyReactions = hasAnyReactions(msg);
+                strip.className = 'chat-reaction-strip' + (anyReactions ? ' chat-reaction-strip--visible' : '');
+
+                const badgesWrap = document.createElement('div');
+                badgesWrap.className = 'chat-reaction-badges';
+                if (msg.reactions) {
+                    for (const [emoji, count] of Object.entries(msg.reactions)) {
+                        if (!count || count <= 0) continue;
+                        const badge = document.createElement('button');
+                        badge.type = 'button';
+                        badge.className = 'chat-reaction-badge' + (msg.currentUserReaction === emoji ? ' chat-reaction-badge--mine' : '');
+                        badge.title = 'Nhấn để thả thêm ' + emoji;
+                        const eSpan = document.createElement('span');
+                        eSpan.className = 'chat-reaction-badge__emoji';
+                        eSpan.textContent = emoji;
+                        const cSpan = document.createElement('span');
+                        cSpan.className = 'chat-reaction-badge__count';
+                        cSpan.textContent = count;
+                        badge.appendChild(eSpan);
+                        badge.appendChild(cSpan);
+                        badge.addEventListener('click', function (ev) {
+                            ev.stopPropagation();
+                            sendReaction(msg.id, emoji);
+                        });
+                        badgesWrap.appendChild(badge);
+                    }
+                }
+                strip.appendChild(badgesWrap);
+
+                const circleBtn = document.createElement('button');
+                circleBtn.type = 'button';
+                circleBtn.className = 'chat-reaction-circle' + (msg.currentUserReaction ? ' chat-reaction-circle--active' : '');
+                circleBtn.title = msg.currentUserReaction ? 'Nhấn để thả thêm ' + msg.currentUserReaction : 'Thả tim';
+                circleBtn.setAttribute('aria-label', circleBtn.title);
+                if (msg.currentUserReaction) {
+                    circleBtn.textContent = msg.currentUserReaction;
+                } else {
+                    circleBtn.innerHTML = HEART_OUTLINE_SVG;
+                }
+                circleBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    sendReaction(msg.id, msg.currentUserReaction || '❤️');
+                });
+
+                strip.appendChild(circleBtn);
+                strip.appendChild(buildEmojiPicker(msg));
+
+                return strip;
+            }
+
+            function updateMessageReactionUI(messageId) {
+                const msg = renderedList.find(m => m.id === messageId);
+                if (!msg) return;
+                const row = messagesBox.querySelector('.chat-row[data-msg-id="' + messageId + '"]');
+                if (!row) return;
+                const wrap = row.querySelector('.chat-bubble-wrap');
+                if (!wrap) return;
+
+                if (hasAnyReactions(msg)) {
+                    row.classList.add('chat-row--has-reactions');
+                } else {
+                    row.classList.remove('chat-row--has-reactions');
+                }
+
+                const oldStrip = wrap.querySelector('.chat-reaction-strip');
+                if (oldStrip) oldStrip.replaceWith(buildReactionStrip(msg));
+            }
+
+            /* ============= RENDER ============= */
+            function renderAllMessages() {
+                if (!messagesBox) return;
+                messagesBox.innerHTML = '';
+                if (renderedList.length === 0) {
+                    if (emptyHint) messagesBox.appendChild(emptyHint);
+                    return;
+                }
+
+                for (let i = 0; i < renderedList.length; i++) {
+                    const msg = renderedList[i];
+                    const prev = i > 0 ? renderedList[i - 1] : null;
+                    const next = i < renderedList.length - 1 ? renderedList[i + 1] : null;
+                    const isMe = msg.senderId === currentUserId;
+
+                    if (shouldShowTimeDivider(prev, msg)) {
+                        const divider = document.createElement('div');
+                        divider.className = 'chat-time-divider';
+                        divider.textContent = formatTimeDivider(parseDate(msg.sentAt), isFirstMessageOfDay(prev, msg));
+                        messagesBox.appendChild(divider);
+                    }
+
+                    const samePrev = isSameCluster(prev, msg);
+                    const sameNext = isSameCluster(msg, next);
+
+                    let posClass = 'chat-bubble--single';
+                    if (samePrev && sameNext) posClass = 'chat-bubble--middle';
+                    else if (!samePrev && sameNext) posClass = 'chat-bubble--first';
+                    else if (samePrev && !sameNext) posClass = 'chat-bubble--last';
+
+                    if (!isMe && !samePrev) {
+                        const senderLabel = document.createElement('div');
+                        senderLabel.className = 'chat-sender-name';
+                        senderLabel.textContent = msg.senderName || 'Thành viên';
+                        messagesBox.appendChild(senderLabel);
+                    }
+
+                    const row = document.createElement('div');
+                    row.className = 'chat-row ' + (isMe ? 'chat-row--me' : 'chat-row--other');
+                    if (hasAnyReactions(msg)) {
+                        row.classList.add('chat-row--has-reactions');
+                    }
+                    row.setAttribute('data-msg-id', msg.id);
+                    if (isMe && !samePrev && prev && !shouldShowTimeDivider(prev, msg)) {
+                        row.classList.add('chat-row--group-start');
+                    }
+
+                    // Context menu (chuot phai)
+                    row.addEventListener('contextmenu', function (e) {
+                        showContextMenu(e, msg);
+                    });
+
+                    if (!isMe) {
+                        const avatarSlot = document.createElement('div');
+                        avatarSlot.className = 'chat-row__avatar-slot';
+                        if (!sameNext) {
+                            const avatar = document.createElement('span');
+                            avatar.className = 'chat-row__avatar';
+                            avatar.title = msg.senderName || 'Thành viên';
+                            avatar.textContent = getInitial(msg.senderName);
+                            avatarSlot.appendChild(avatar);
+                        }
+                        row.appendChild(avatarSlot);
+                    }
+
+                    const bubbleWrap = document.createElement('div');
+                    bubbleWrap.className = 'chat-bubble-wrap';
+
+                    if (msg.imageUrl) {
+                        const bubble = document.createElement('div');
+                        bubble.className = 'chat-bubble chat-bubble--image ' + (isMe ? 'chat-bubble--me ' : 'chat-bubble--other ') + posClass;
+
+                        const card = document.createElement('div');
+                        card.className = 'chat-image-card';
+
+                        const img = document.createElement('img');
+                        img.className = 'chat-image';
+                        img.src = msg.imageUrl;
+                        img.alt = 'Ảnh từ ' + (msg.senderName || 'thành viên');
+                        img.loading = 'lazy';
+                        img.addEventListener('click', function () {
+                            openLightbox(msg.imageUrl);
+                        });
+
+                        const actions = document.createElement('div');
+                        actions.className = 'chat-image-actions';
+
+                        const downloadLink = document.createElement('a');
+                        downloadLink.className = 'chat-image-action-btn';
+                        downloadLink.href = msg.imageUrl + '?download=1';
+                        downloadLink.setAttribute('download', '');
+                        downloadLink.title = 'Tải ảnh về';
+                        downloadLink.setAttribute('aria-label', 'Tải ảnh về');
+                        downloadLink.innerHTML =
+                            '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                            '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>' +
+                            '</svg>';
+
+                        const shareBtnImg = document.createElement('button');
+                        shareBtnImg.type = 'button';
+                        shareBtnImg.className = 'chat-image-action-btn';
+                        shareBtnImg.title = 'Chia sẻ sang nhóm khác';
+                        shareBtnImg.setAttribute('aria-label', 'Chia sẻ sang nhóm khác');
+                        shareBtnImg.innerHTML =
+                            '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                            '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
+                            '<path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>' +
+                            '</svg>';
+                        shareBtnImg.addEventListener('click', function (e) {
+                            e.stopPropagation();
+                            openShareModal(msg.id);
+                        });
+
+                        actions.appendChild(downloadLink);
+                        actions.appendChild(shareBtnImg);
+
+                        // Icon xóa ảnh (chỉ ảnh của mình)
+                        if (isMe) {
+                            const trashBtn = document.createElement('button');
+                            trashBtn.type = 'button';
+                            trashBtn.className = 'chat-image-action-btn chat-image-action-btn--danger';
+                            trashBtn.title = 'Xóa ảnh';
+                            trashBtn.setAttribute('aria-label', 'Xóa ảnh');
+                            trashBtn.innerHTML =
+                                '<svg class="icon icon--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                                '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                                '</svg>';
+                            trashBtn.addEventListener('click', function (e) {
+                                e.stopPropagation();
+                                deleteMessage(msg.id);
+                            });
+                            actions.appendChild(trashBtn);
+                        }
+
+                        card.appendChild(img);
+                        card.appendChild(actions);
+                        bubble.appendChild(card);
+                        bubbleWrap.appendChild(bubble);
+                    } else {
+                        const bubble = document.createElement('div');
+                        bubble.className = 'chat-bubble ' + (isMe ? 'chat-bubble--me ' : 'chat-bubble--other ') + posClass;
+
+                        // Reply quote (trích dẫn tin nhắn gốc)
+                        if (msg.replyToId && msg.replyToSenderName) {
+                            const quote = document.createElement('div');
+                            quote.className = 'chat-reply-quote';
+                            const qName = document.createElement('div');
+                            qName.className = 'chat-reply-quote__name';
+                            qName.textContent = msg.replyToSenderName;
+                            const qText = document.createElement('div');
+                            qText.className = 'chat-reply-quote__text';
+                            qText.textContent = truncate(msg.replyToContent || '', 50);
+                            quote.appendChild(qName);
+                            quote.appendChild(qText);
+                            quote.addEventListener('click', function () {
+                                // Cuộn tới tin nhắn gốc
+                                var target = messagesBox.querySelector('[data-msg-id="' + msg.replyToId + '"]');
+                                if (target) {
+                                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    target.style.background = 'rgba(2,132,199,0.12)';
+                                    setTimeout(function() { target.style.background = ''; }, 1500);
+                                }
+                            });
+                            bubble.appendChild(quote);
+                        }
+
+                        const textNode = document.createElement('span');
+                        textNode.textContent = msg.content || '';
+                        bubble.appendChild(textNode);
+                        bubbleWrap.appendChild(bubble);
+                    }
+
+                    bubbleWrap.appendChild(buildReactionStrip(msg));
+                    row.appendChild(bubbleWrap);
+
+                    messagesBox.appendChild(row);
+                }
+
+                messagesBox.scrollTop = messagesBox.scrollHeight;
+            }
+
+            function appendMessage(msg) {
+                if (msg && msg.id && renderedList.some(m => m.id === msg.id)) {
+                    return;
+                }
+                renderedList.push(msg);
+                renderAllMessages();
+            }
+
+            /* ============= LIGHTBOX ============= */
+            function openLightbox(url) {
+                if (!lightbox || !lightboxImg) return;
+                lightboxImg.src = url;
+                lightbox.removeAttribute('hidden');
+            }
+
+            function closeLightbox() {
+                if (!lightbox) return;
+                lightbox.setAttribute('hidden', '');
+                if (lightboxImg) lightboxImg.src = '';
+            }
+
+            if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+            if (lightbox) {
+                lightbox.addEventListener('click', function (e) {
+                    if (e.target === lightbox) closeLightbox();
+                });
+            }
+
+            /* ============= SHARE MODAL ============= */
+            function openShareModal(messageId) {
+                if (!shareModal || !messageId) return;
+                shareTargetMessageId = messageId;
+                if (shareFeedback) {
+                    shareFeedback.textContent = '';
+                    shareFeedback.setAttribute('hidden', '');
+                }
+                shareModal.removeAttribute('hidden');
+            }
+
+            function closeShareModal() {
+                if (!shareModal) return;
+                shareModal.setAttribute('hidden', '');
+                shareTargetMessageId = null;
+            }
+
+            if (shareClose) shareClose.addEventListener('click', closeShareModal);
+            if (shareCancel) shareCancel.addEventListener('click', closeShareModal);
+            if (shareModal) {
+                shareModal.addEventListener('click', function (e) {
+                    if (e.target === shareModal) closeShareModal();
+                });
+            }
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    if (lightbox && !lightbox.hasAttribute('hidden')) closeLightbox();
+                    if (shareModal && !shareModal.hasAttribute('hidden')) closeShareModal();
+                    closeContextMenu();
+                }
+            });
+
+            if (shareForm && shareSelect) {
+                shareForm.addEventListener('submit', async function (e) {
+                    e.preventDefault();
+                    if (!shareTargetMessageId || !shareSelect.value) return;
+                    if (shareSubmit) shareSubmit.disabled = true;
+
+                    const params = new URLSearchParams();
+                    params.append('targetGroupId', shareSelect.value);
+                    if (csrfToken) params.append('_csrf', csrfToken);
+
+                    try {
+                        const res = await fetch('/chat/messages/' + shareTargetMessageId + '/share', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                            body: params.toString(),
+                            credentials: 'same-origin'
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            if (shareFeedback) {
+                                shareFeedback.textContent = (data && data.message) || 'Không thể chia sẻ.';
+                                shareFeedback.removeAttribute('hidden');
+                            }
+                        } else {
+                            if (Number(shareSelect.value) === Number(groupId)) {
+                                appendMessage(data);
+                            }
+                            closeShareModal();
+                        }
+                    } catch (err) {
+                        if (shareFeedback) {
+                            shareFeedback.textContent = 'Mất kết nối tới máy chủ.';
+                            shareFeedback.removeAttribute('hidden');
+                        }
+                    } finally {
+                        if (shareSubmit) shareSubmit.disabled = false;
+                    }
+                });
+            }
+
+            /* ============= IMAGE UPLOAD ============= */
+            if (imageBtn && imageInput) {
+                imageBtn.addEventListener('click', function () {
+                    imageInput.click();
+                });
+
+                imageInput.addEventListener('change', async function () {
+                    const file = imageInput.files && imageInput.files[0];
+                    if (!file) return;
+
+                    const formData = new FormData();
+                    formData.append('image', file);
+                    if (csrfToken) formData.append('_csrf', csrfToken);
+
+                    imageBtn.disabled = true;
+                    try {
+                        const res = await fetch('/chat/' + groupId + '/images', {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'same-origin'
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            appendMessage(data);
+                        } else if (typingEl) {
+                            typingEl.textContent = (data && data.message) || 'Không thể gửi ảnh.';
+                            setTimeout(() => { typingEl.textContent = ''; }, 3000);
+                        }
+                    } catch (err) {
+                        if (typingEl) {
+                            typingEl.textContent = 'Lỗi kết nối khi tải ảnh lên.';
+                            setTimeout(() => { typingEl.textContent = ''; }, 3000);
+                        }
+                    } finally {
+                        imageBtn.disabled = false;
+                        imageInput.value = '';
+                    }
+                });
+            }
+
+            /* ============= STOMP 1.2 ============= */
             function buildFrame(command, headers, body) {
                 let frame = command + '\n';
                 for (const [k, v] of Object.entries(headers || {})) {
@@ -109,43 +832,6 @@
                 }
                 frame += '\n' + (body || '') + '\0';
                 return frame;
-            }
-
-            function appendMessage(msg) {
-                if (emptyHint) {
-                    emptyHint.remove();
-                }
-                const wrapper = document.createElement('div');
-                wrapper.style.padding = 'var(--space-2) var(--space-3)';
-                wrapper.style.borderRadius = 'var(--radius-md)';
-                wrapper.style.background = 'var(--surface-subtle)';
-
-                const header = document.createElement('div');
-                header.style.display = 'flex';
-                header.style.justifyContent = 'space-between';
-                header.style.fontSize = 'var(--text-xs)';
-                header.style.marginBottom = '4px';
-
-                const sender = document.createElement('strong');
-                sender.textContent = msg.senderName || 'Thành viên';
-
-                const time = document.createElement('span');
-                time.className = 'text-muted';
-                const d = msg.sentAt ? new Date(msg.sentAt) : new Date();
-                time.textContent = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-
-                header.appendChild(sender);
-                header.appendChild(time);
-
-                const body = document.createElement('p');
-                body.style.margin = '0';
-                body.style.whiteSpace = 'pre-wrap';
-                body.textContent = msg.content || '';
-
-                wrapper.appendChild(header);
-                wrapper.appendChild(body);
-                messagesBox.appendChild(wrapper);
-                messagesBox.scrollTop = messagesBox.scrollHeight;
             }
 
             function handleStompFrame(raw) {
@@ -161,9 +847,10 @@
                     if (command === 'CONNECTED') {
                         connected = true;
                         statusEl.textContent = 'Trực tuyến';
-                        statusEl.className = 'status-pill status-pill--active';
+                        statusEl.className = 'status-pill status-pill--active chat-status chat-status--online';
                         ws.send(buildFrame('SUBSCRIBE', { id: 'sub-msg', destination: '/topic/groups/' + groupId }));
                         ws.send(buildFrame('SUBSCRIBE', { id: 'sub-typing', destination: '/topic/groups/' + groupId + '/typing' }));
+                        ws.send(buildFrame('SUBSCRIBE', { id: 'sub-events', destination: '/topic/groups/' + groupId + '/events' }));
                     } else if (command === 'MESSAGE') {
                         let dest = '';
                         for (let i = 1; i < headerLines.length; i++) {
@@ -175,10 +862,12 @@
                             const data = JSON.parse(body);
                             if (dest.endsWith('/typing')) {
                                 if (data.userId !== currentUserId) {
-                                    typingEl.textContent = (data.fullName || 'Ai đó') + ' đang gõ...';
+                                    typingEl.textContent = (data.fullName || 'Ai đó') + ' đang nhập...';
                                     clearTimeout(typingTimeout);
                                     typingTimeout = setTimeout(() => { typingEl.textContent = ''; }, 2000);
                                 }
+                            } else if (dest.endsWith('/events')) {
+                                handleChatEvent(data);
                             } else {
                                 typingEl.textContent = '';
                                 appendMessage(data);
@@ -186,6 +875,21 @@
                         } catch (e) {
                             // Bo qua payload loi
                         }
+                    }
+                }
+            }
+
+            function handleChatEvent(evt) {
+                if (evt.type === 'DELETED') {
+                    removeMessageFromList(evt.messageId);
+                } else if (evt.type === 'REACTION') {
+                    const msg = renderedList.find(m => m.id === evt.messageId);
+                    if (msg) {
+                        msg.reactions = evt.reactions || {};
+                        if (evt.actorUserId === currentUserId) {
+                            msg.currentUserReaction = evt.actorReaction || null;
+                        }
+                        updateMessageReactionUI(evt.messageId);
                     }
                 }
             }
@@ -202,10 +906,14 @@
                 ws.onclose = function () {
                     connected = false;
                     statusEl.textContent = 'Ngoại tuyến';
-                    statusEl.className = 'status-pill';
+                    statusEl.className = 'status-pill chat-status chat-status--offline';
                 };
             }
 
+            if (Array.isArray(initialMessages)) {
+                initialMessages.forEach(m => renderedList.push(m));
+            }
+            renderAllMessages();
             connect();
 
             chatInput.addEventListener('input', function () {
@@ -224,11 +932,16 @@
                     e.preventDefault();
                     const text = chatInput.value.trim();
                     if (!text) return;
+                    var payload = { content: text };
+                    if (replyState.id) {
+                        payload.replyToId = replyState.id;
+                    }
                     ws.send(buildFrame('SEND', {
                         destination: '/app/chat/' + groupId,
                         'content-type': 'application/json'
-                    }, JSON.stringify({ content: text })));
+                    }, JSON.stringify(payload)));
                     chatInput.value = '';
+                    clearReply();
                 }
             });
         })();

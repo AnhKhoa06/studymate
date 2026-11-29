@@ -36,7 +36,7 @@ public class ChatStompController {
                               @Payload ChatSendRequest payload,
                               Principal principal) {
         CurrentUser currentUser = requireCurrentUser(principal);
-        ChatMessageDto saved = chatService.sendMessage(groupId, currentUser.getId(), payload.getContent());
+        ChatMessageDto saved = chatService.sendMessage(groupId, currentUser.getId(), payload.getContent(), payload.getReplyToId());
         messagingTemplate.convertAndSend("/topic/groups/" + groupId, saved);
     }
 

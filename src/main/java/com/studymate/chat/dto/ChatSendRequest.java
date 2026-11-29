@@ -16,4 +16,6 @@ public class ChatSendRequest {
     @NotBlank(message = "Nội dung tin nhắn không được để trống")
     @Size(max = 2000, message = "Tin nhắn tối đa 2000 ký tự")
     private String content;
+
+    private Long replyToId;
 }

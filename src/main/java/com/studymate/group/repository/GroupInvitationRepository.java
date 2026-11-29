@@ -14,6 +14,8 @@ public interface GroupInvitationRepository extends JpaRepository<GroupInvitation
 
     boolean existsByGroupIdAndInvitedUserId(Long groupId, Long invitedUserId);
 
+    Optional<GroupInvitation> findByGroupIdAndInvitedUserId(Long groupId, Long invitedUserId);
+
     @EntityGraph(attributePaths = {"group"})
     Page<GroupInvitation> findByInvitedUserIdAndStatusOrderByCreatedAtDesc(
             Long invitedUserId, InvitationStatus status, Pageable pageable);

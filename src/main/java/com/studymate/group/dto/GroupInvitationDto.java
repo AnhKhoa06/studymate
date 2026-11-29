@@ -12,6 +12,7 @@ public record GroupInvitationDto(
         String subjectName,
         Long invitedUserId,
         String invitedUserName,
+        String invitedUserEmail,
         Long invitedById,
         String invitedByName,
         InvitationStatus status,

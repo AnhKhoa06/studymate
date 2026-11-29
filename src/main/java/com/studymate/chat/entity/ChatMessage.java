@@ -30,6 +30,12 @@ public class ChatMessage {
     @Column(nullable = false, length = 2000)
     private String content;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "reply_to_id")
+    private Long replyToId;
+
     @Column(name = "sent_at", nullable = false)
     private LocalDateTime sentAt;
 }
