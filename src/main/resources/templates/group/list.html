@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Nhóm học tập', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">Nhóm học tập</h1>
+            <p class="admin-header__subtitle">Quản lý các nhóm bạn đang tham gia, tạo nhóm mới và phản hồi lời mời.</p>
+        </div>
+    </div>
+
+    <!-- Loi moi dang cho phan hoi -->
+    <section class="card data-table-card" th:if="${!invitationsPage.isEmpty()}">
+        <h2 class="profile-section__title">Lời mời tham gia nhóm</h2>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nhóm học</th>
+                        <th>Môn học</th>
+                        <th>Người mời</th>
+                        <th class="data-table__col-actions">Phản hồi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="inv : ${invitationsPage.content}">
+                        <td><strong th:text="${inv.groupName}"></strong></td>
+                        <td th:text="|${inv.subjectCode} - ${inv.subjectName}|"></td>
+                        <td th:text="${inv.invitedByName}"></td>
+                        <td class="data-table__col-actions">
+                            <form th:action="@{/groups/invitations/{id}/accept(id=${inv.id})}" method="post" class="inline-form">
+                                <button type="submit" class="btn btn--primary btn--sm">Chấp nhận</button>
+                            </form>
+                            <form th:action="@{/groups/invitations/{id}/decline(id=${inv.id})}" method="post" class="inline-form">
+                                <button type="submit" class="btn btn--danger-outline btn--sm">Từ chối</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Form tao nhom moi -->
+    <section class="card">
+        <h2 class="profile-section__title">Tạo nhóm học mới</h2>
+        <form th:action="@{/groups}" th:object="${createGroupForm}" method="post" class="modal-card__form">
+            <div class="form-row-2">
+                <div class="form-field">
+                    <label class="form-field__label" for="groupName">Tên nhóm <span class="required">*</span></label>
+                    <input class="form-field__input" type="text" id="groupName" th:field="*{name}"
+                           maxlength="100" required placeholder="VD: Nhóm ôn thi OOP">
+                    <p class="form-field__error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="groupMaxMembers">Sức chứa tối đa <span class="required">*</span></label>
+                    <input class="form-field__input" type="number" id="groupMaxMembers" th:field="*{maxMembers}"
+                           min="2" max="50" required>
+                    <p class="form-field__error" th:if="${#fields.hasErrors('maxMembers')}" th:errors="*{maxMembers}"></p>
+                </div>
+            </div>
+
+            <div class="form-row-2">
+                <div class="form-field">
+                    <label class="form-field__label" for="groupSubjectCode">Mã môn học <span class="required">*</span></label>
+                    <input class="form-field__input" type="text" id="groupSubjectCode" th:field="*{subjectCode}"
+                           maxlength="30" required placeholder="VD: INT2204">
+                    <p class="form-field__error" th:if="${#fields.hasErrors('subjectCode')}" th:errors="*{subjectCode}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="groupSubjectName">Tên môn học <span class="required">*</span></label>
+                    <input class="form-field__input" type="text" id="groupSubjectName" th:field="*{subjectName}"
+                           maxlength="120" required placeholder="VD: Phát triển phần mềm hướng đối tượng">
+                    <p class="form-field__error" th:if="${#fields.hasErrors('subjectName')}" th:errors="*{subjectName}"></p>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label class="form-field__label" for="groupDescription">Mô tả</label>
+                <textarea class="form-field__input" id="groupDescription" th:field="*{description}"
+                          rows="2" maxlength="500" placeholder="Mục tiêu học tập, lịch học dự kiến..."></textarea>
+                <p class="form-field__error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+            </div>
+
+            <div class="modal-card__actions">
+                <button type="submit" class="btn btn--primary">Tạo nhóm</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Danh sach nhom cua toi -->
+    <section class="card data-table-card">
+        <h2 class="profile-section__title">Nhóm của tôi</h2>
+
+        <div class="data-table-wrap" th:if="${!groupsPage.isEmpty()}">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Tên nhóm</th>
+                        <th>Môn học</th>
+                        <th>Thành viên</th>
+                        <th>Vai trò</th>
+                        <th class="data-table__col-actions">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="g : ${groupsPage.content}">
+                        <td>
+                            <a th:href="@{/groups/{id}(id=${g.id})}">
+                                <strong th:text="${g.name}"></strong>
+                            </a>
+                        </td>
+                        <td th:text="|${g.subjectCode} - ${g.subjectName}|"></td>
+                        <td th:text="|${g.currentMemberCount} / ${g.maxMembers}|"></td>
+                        <td>
+                            <span class="status-pill status-pill--active" th:if="${g.leaderId == currentUserId}">Trưởng nhóm</span>
+                            <span class="status-pill" th:if="${g.leaderId != currentUserId}">Thành viên</span>
+                        </td>
+                        <td class="data-table__col-actions">
+                            <a th:href="@{/groups/{id}(id=${g.id})}" class="btn btn--secondary btn--sm">Chi tiết</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${groupsPage.isEmpty()}">
+            <p class="empty-state__title">Bạn chưa tham gia nhóm học nào</p>
+            <p class="empty-state__desc">Tạo nhóm mới ở trên hoặc chấp nhận lời mời từ bạn học.</p>
+        </div>
+
+        <div class="pagination" th:if="${groupsPage.totalPages > 1}">
+            <a class="btn btn--secondary btn--sm"
+               th:if="${groupsPage.hasPrevious()}"
+               th:href="@{/groups(page=${groupsPage.number - 1}, invPage=${invitationsPage.number})}">Trước</a>
+            <span class="pagination__info" th:text="|Trang ${groupsPage.number + 1} / ${groupsPage.totalPages}|"></span>
+            <a class="btn btn--secondary btn--sm"
+               th:if="${groupsPage.hasNext()}"
+               th:href="@{/groups(page=${groupsPage.number + 1}, invPage=${invitationsPage.number})}">Sau</a>
+        </div>
+    </section>
+</div>
+</body>
+</html>

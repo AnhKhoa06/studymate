@@ -4,27 +4,33 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-// DTO tao nhom moi — dung Buoc 3, khai bao som de compile san
-public record GroupCreateRequest(
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class GroupCreateRequest {
 
-        @NotBlank(message = "Ten nhom khong duoc de trong")
-        @Size(max = 100, message = "Ten nhom khong qua 100 ky tu")
-        String name,
+    @NotBlank(message = "Tên nhóm không được để trống")
+    @Size(max = 100, message = "Tên nhóm không quá 100 ký tự")
+    private String name;
 
-        @NotBlank(message = "Ma mon hoc khong duoc de trong")
-        @Size(max = 30, message = "Ma mon hoc khong qua 30 ky tu")
-        String subjectCode,
+    @NotBlank(message = "Mã môn học không được để trống")
+    @Size(max = 30, message = "Mã môn học không quá 30 ký tự")
+    private String subjectCode;
 
-        @NotBlank(message = "Ten mon hoc khong duoc de trong")
-        @Size(max = 120, message = "Ten mon hoc khong qua 120 ky tu")
-        String subjectName,
+    @NotBlank(message = "Tên môn học không được để trống")
+    @Size(max = 120, message = "Tên môn học không quá 120 ký tự")
+    private String subjectName;
 
-        @Min(value = 2, message = "So thanh vien toi da phai it nhat 2")
-        @Max(value = 50, message = "So thanh vien toi da khong qua 50")
-        int maxMembers,
+    @Min(value = 2, message = "Số thành viên tối đa phải ít nhất 2")
+    @Max(value = 50, message = "Số thành viên tối đa không quá 50")
+    private int maxMembers = 10;
 
-        @Size(max = 500, message = "Mo ta khong qua 500 ky tu")
-        String description
-) {
+    @Size(max = 500, message = "Mô tả không quá 500 ký tự")
+    private String description;
 }
