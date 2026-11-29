@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout(${group.name}, ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;"
+                th:text="${group.name}"></h1>
+            <p class="admin-header__subtitle"
+               th:text="${group.subjectCode + ' - ' + group.subjectName + ' | Thành viên: ' + group.currentMemberCount + '/' + group.maxMembers}"></p>
+        </div>
+        <div class="inline-form">
+            <a th:href="@{/groups}" class="btn btn--secondary">Quay lại danh sách</a>
+            <a th:if="${group.viewerIsLeader}" th:href="@{/bookings}" class="btn btn--primary">Đặt phòng cho nhóm</a>
+            <form th:if="${!group.viewerIsLeader}" th:action="@{/groups/{id}/leave(id=${group.id})}" method="post" class="inline-form">
+                <button type="submit" class="btn btn--danger-outline">Rời nhóm</button>
+            </form>
+        </div>
+    </div>
+
+    <section class="card" th:if="${!#strings.isEmpty(group.description)}">
+        <h2 class="profile-section__title">Mô tả nhóm</h2>
+        <p th:text="${group.description}"></p>
+    </section>
+
+    <!-- Form moi thanh vien (chi truong nhom thay) -->
+    <section class="card" th:if="${group.viewerIsLeader}">
+        <h2 class="profile-section__title">Mời thành viên mới</h2>
+        <form th:action="@{/groups/{id}/invite(id=${group.id})}" th:object="${inviteForm}" method="post" class="modal-card__form">
+            <div class="form-row-2">
+                <div class="form-field">
+                    <label class="form-field__label" for="inviteEmail">Email sinh viên <span class="required">*</span></label>
+                    <input class="form-field__input" type="email" id="inviteEmail" th:field="*{email}"
+                           maxlength="255" required placeholder="student@studymate.local">
+                    <p class="form-field__error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                </div>
+            </div>
+            <div class="modal-card__actions">
+                <button type="submit" class="btn btn--primary">Gửi lời mời</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Danh sach thanh vien -->
+    <section class="card data-table-card">
+        <h2 class="profile-section__title" th:text="|Thành viên (${group.currentMemberCount}/${group.maxMembers})|"></h2>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Họ và tên</th>
+                        <th>Email</th>
+                        <th>Vai trò</th>
+                        <th th:if="${group.viewerIsLeader}" class="data-table__col-actions">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="m : ${group.members}">
+                        <td th:text="${m.fullName}"></td>
+                        <td th:text="${m.email}"></td>
+                        <td>
+                            <span class="status-pill status-pill--active" th:if="${m.leader}">Trưởng nhóm</span>
+                            <span class="status-pill" th:if="${!m.leader}">Thành viên</span>
+                        </td>
+                        <td th:if="${group.viewerIsLeader}" class="data-table__col-actions">
+                            <form th:if="${!m.leader}"
+                                  th:action="@{/groups/{id}/remove-member(id=${group.id})}" method="post" class="inline-form">
+                                <input type="hidden" name="userId" th:value="${m.userId}">
+                                <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Loi moi dang cho phan hoi (chi truong nhom thay) -->
+    <section class="card data-table-card" th:if="${group.viewerIsLeader and !#lists.isEmpty(group.pendingInvitations)}">
+        <h2 class="profile-section__title">Lời mời đang chờ phản hồi</h2>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Sinh viên được mời</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="inv : ${group.pendingInvitations}">
+                        <td th:text="${inv.invitedUserName}"></td>
+                        <td><span class="status-pill" th:text="${inv.status.displayName}"></span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>
