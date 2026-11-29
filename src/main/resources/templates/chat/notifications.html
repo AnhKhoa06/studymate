@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="${currentRole == 'MANAGER' or currentRole == 'ADMIN'} ? ~{layout/staff :: layout('Thông báo', ~{::content})} : ~{layout/student :: layout('Thông báo', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">Thông báo</h1>
+            <p class="admin-header__subtitle" th:text="|Bạn có ${unreadCount} thông báo chưa đọc|"></p>
+        </div>
+        <div class="inline-form">
+            <a th:href="@{/notifications(filter='all')}"
+               th:class="${selectedFilter == 'all'} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'">Tất cả</a>
+            <a th:href="@{/notifications(filter='unread')}"
+               th:class="${selectedFilter == 'unread'} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'">Chưa đọc</a>
+            <form th:if="${unreadCount > 0}" th:action="@{/notifications/read-all}" method="post" class="inline-form">
+                <button type="submit" class="btn btn--secondary btn--sm">Đánh dấu tất cả đã đọc</button>
+            </form>
+        </div>
+    </div>
+
+    <section class="card data-table-card">
+        <div class="data-table-wrap" th:if="${!notificationsPage.isEmpty()}">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Tiêu đề</th>
+                        <th>Nội dung</th>
+                        <th>Thời gian</th>
+                        <th>Trạng thái</th>
+                        <th class="data-table__col-actions">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="n : ${notificationsPage.content}">
+                        <td><strong th:text="${n.title}"></strong></td>
+                        <td th:text="${n.body}"></td>
+                        <td th:text="${#temporals.format(n.createdAt, 'HH:mm dd/MM/yyyy')}"></td>
+                        <td>
+                            <span class="status-pill status-pill--active" th:if="${!n.read}">Chưa đọc</span>
+                            <span class="status-pill" th:if="${n.read}">Đã đọc</span>
+                        </td>
+                        <td class="data-table__col-actions">
+                            <a th:if="${!#strings.isEmpty(n.link)}" th:href="@{${n.link}}"
+                               class="btn btn--secondary btn--sm">Xem</a>
+                            <form th:if="${!n.read}"
+                                  th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="inline-form">
+                                <input type="hidden" name="filter" th:value="${selectedFilter}">
+                                <input type="hidden" name="page" th:value="${notificationsPage.number}">
+                                <button type="submit" class="btn btn--primary btn--sm">Đã đọc</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${notificationsPage.isEmpty()}">
+            <p class="empty-state__title"
+               th:text="${selectedFilter == 'unread'} ? 'Không có thông báo chưa đọc' : 'Bạn chưa có thông báo nào'"></p>
+        </div>
+
+        <div class="pagination" th:if="${notificationsPage.totalPages > 1}">
+            <a class="btn btn--secondary btn--sm"
+               th:if="${notificationsPage.hasPrevious()}"
+               th:href="@{/notifications(filter=${selectedFilter}, page=${notificationsPage.number - 1})}">Trước</a>
+            <span class="pagination__info" th:text="|Trang ${notificationsPage.number + 1} / ${notificationsPage.totalPages}|"></span>
+            <a class="btn btn--secondary btn--sm"
+               th:if="${notificationsPage.hasNext()}"
+               th:href="@{/notifications(filter=${selectedFilter}, page=${notificationsPage.number + 1})}">Sau</a>
+        </div>
+    </section>
+</div>
+</body>
+</html>
