@@ -38,3 +38,4 @@ application-local.properties
 
 ### Agent skills cài cục bộ ###
 .agents/
+uploads/
