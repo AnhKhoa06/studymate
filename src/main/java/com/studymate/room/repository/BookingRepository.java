@@ -38,14 +38,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     Optional<Booking> findByIdWithRoom(@Param("id") Long id);
 
+    // JOIN cross-module de lay ten nhom va ten nguoi dat
     @Query("""
             SELECT new com.studymate.room.dto.BookingDto(
-                b.id, r.id, r.code, r.building, b.groupId, b.requestedByUserId,
+                b.id, r.id, r.code, r.building,
+                b.groupId, g.name,
+                b.requestedByUserId, u.fullName,
                 b.startTime, b.endTime, b.purpose, b.status, b.rejectionReason,
                 b.reviewedByUserId, b.reviewedAt, b.createdAt
             )
             FROM Booking b
             JOIN b.room r
+            LEFT JOIN com.studymate.group.entity.StudyGroup g ON g.id = b.groupId
+            LEFT JOIN com.studymate.user.entity.User u ON u.id = b.requestedByUserId
             WHERE r.id = :roomId
               AND b.status IN :statuses
               AND b.startTime < :rangeEnd
@@ -59,12 +64,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("""
             SELECT new com.studymate.room.dto.BookingDto(
-                b.id, r.id, r.code, r.building, b.groupId, b.requestedByUserId,
+                b.id, r.id, r.code, r.building,
+                b.groupId, g.name,
+                b.requestedByUserId, u.fullName,
                 b.startTime, b.endTime, b.purpose, b.status, b.rejectionReason,
                 b.reviewedByUserId, b.reviewedAt, b.createdAt
             )
             FROM Booking b
             JOIN b.room r
+            LEFT JOIN com.studymate.group.entity.StudyGroup g ON g.id = b.groupId
+            LEFT JOIN com.studymate.user.entity.User u ON u.id = b.requestedByUserId
             WHERE r.id IN :roomIds
               AND b.status IN :statuses
               AND b.startTime < :rangeEnd
@@ -78,12 +87,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("""
             SELECT new com.studymate.room.dto.BookingDto(
-                b.id, r.id, r.code, r.building, b.groupId, b.requestedByUserId,
+                b.id, r.id, r.code, r.building,
+                b.groupId, g.name,
+                b.requestedByUserId, u.fullName,
                 b.startTime, b.endTime, b.purpose, b.status, b.rejectionReason,
                 b.reviewedByUserId, b.reviewedAt, b.createdAt
             )
             FROM Booking b
             JOIN b.room r
+            LEFT JOIN com.studymate.group.entity.StudyGroup g ON g.id = b.groupId
+            LEFT JOIN com.studymate.user.entity.User u ON u.id = b.requestedByUserId
             WHERE b.requestedByUserId = :userId
               AND (:status IS NULL OR b.status = :status)
             """)
@@ -93,12 +106,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("""
             SELECT new com.studymate.room.dto.BookingDto(
-                b.id, r.id, r.code, r.building, b.groupId, b.requestedByUserId,
+                b.id, r.id, r.code, r.building,
+                b.groupId, g.name,
+                b.requestedByUserId, u.fullName,
                 b.startTime, b.endTime, b.purpose, b.status, b.rejectionReason,
                 b.reviewedByUserId, b.reviewedAt, b.createdAt
             )
             FROM Booking b
             JOIN b.room r
+            LEFT JOIN com.studymate.group.entity.StudyGroup g ON g.id = b.groupId
+            LEFT JOIN com.studymate.user.entity.User u ON u.id = b.requestedByUserId
             WHERE (:status IS NULL OR b.status = :status)
               AND (:keyword IS NULL
                    OR LOWER(r.code) LIKE LOWER(CONCAT('%', :keyword, '%'))
@@ -111,12 +128,16 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("""
             SELECT new com.studymate.room.dto.BookingDto(
-                b.id, r.id, r.code, r.building, b.groupId, b.requestedByUserId,
+                b.id, r.id, r.code, r.building,
+                b.groupId, g.name,
+                b.requestedByUserId, u.fullName,
                 b.startTime, b.endTime, b.purpose, b.status, b.rejectionReason,
                 b.reviewedByUserId, b.reviewedAt, b.createdAt
             )
             FROM Booking b
             JOIN b.room r
+            LEFT JOIN com.studymate.group.entity.StudyGroup g ON g.id = b.groupId
+            LEFT JOIN com.studymate.user.entity.User u ON u.id = b.requestedByUserId
             WHERE b.requestedByUserId = :userId
             """)
     Page<BookingDto> findByRequestedByUserId(@Param("userId") Long userId, Pageable pageable);

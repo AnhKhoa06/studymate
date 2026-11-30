@@ -3,7 +3,7 @@
       th:replace="~{layout/student :: layout('Chat nhóm', ~{::content})}">
 <body>
 <div th:fragment="content">
-    <div class="admin-header" style="margin-bottom: var(--space-3);">
+    <div class="admin-header" style="margin-bottom: var(--space-2);">
         <div>
             <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">Chat nhóm học tập</h1>
             <p class="admin-header__subtitle">Trao đổi trực tiếp với thành viên trong nhóm của bạn.</p>
@@ -40,17 +40,6 @@
                        th:text="|${activeGroup.subjectCode} - ${activeGroup.currentMemberCount} thành viên|"></p>
                 </div>
                 <span id="wsStatus" class="status-pill chat-status chat-status--offline">Đang kết nối...</span>
-            </div>
-
-            <!-- Phan trang lich su (xem tin nhan cu hon) -->
-            <div class="pagination" th:if="${historyPage.totalPages > 1}" style="margin: 0; flex-shrink: 0;">
-                <a class="btn btn--secondary btn--sm"
-                   th:if="${historyPage.hasNext()}"
-                   th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number + 1})}">Xem tin nhắn cũ hơn</a>
-                <span class="pagination__info" th:text="|Trang ${historyPage.number + 1} / ${historyPage.totalPages}|"></span>
-                <a class="btn btn--secondary btn--sm"
-                   th:if="${historyPage.hasPrevious()}"
-                   th:href="@{/chat(groupId=${activeGroup.id}, page=${historyPage.number - 1})}">Tin nhắn mới hơn</a>
             </div>
 
             <!-- Danh sach tin nhan (an thanh cuon, cuon muot ben trong) -->

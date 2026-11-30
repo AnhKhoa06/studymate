@@ -6,6 +6,9 @@ import com.studymate.group.dto.GroupDetailDto;
 import com.studymate.group.dto.GroupSummaryDto;
 import com.studymate.group.dto.InviteMemberRequest;
 import com.studymate.group.service.GroupService;
+import com.studymate.user.dto.CatalogSubjectDto;
+import com.studymate.user.service.AcademicCatalogService;
+import com.studymate.user.service.ProfileService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,9 +33,15 @@ public class GroupController {
     private static final int PAGE_SIZE = 10;
 
     private final GroupService groupService;
+    private final ProfileService profileService;
+    private final AcademicCatalogService academicCatalogService;
 
-    public GroupController(GroupService groupService) {
+    public GroupController(GroupService groupService,
+                           ProfileService profileService,
+                           AcademicCatalogService academicCatalogService) {
         this.groupService = groupService;
+        this.profileService = profileService;
+        this.academicCatalogService = academicCatalogService;
     }
 
     @GetMapping
@@ -138,6 +147,42 @@ public class GroupController {
         }
     }
 
+    @PostMapping("/{id}/delete")
+    public String deleteGroup(@PathVariable("id") Long id,
+                              @AuthenticationPrincipal CurrentUser currentUser,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            groupService.deleteGroup(id, currentUser.getId());
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xóa nhóm học tập.");
+            return "redirect:/groups";
+        } catch (GroupService.GroupRuleException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/groups/" + id;
+        } catch (GroupService.GroupNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/groups";
+        }
+    }
+
+    @PostMapping("/{id}/max-members")
+    public String updateMaxMembers(@PathVariable("id") Long id,
+                                   @RequestParam("maxMembers") int maxMembers,
+                                   @RequestParam(name = "redirectTo", defaultValue = "list") String redirectTo,
+                                   @AuthenticationPrincipal CurrentUser currentUser,
+                                   RedirectAttributes redirectAttributes) {
+        try {
+            groupService.updateMaxMembers(id, currentUser.getId(), maxMembers);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã cập nhật số lượng thành viên tối đa thành " + maxMembers + ".");
+        } catch (GroupService.GroupRuleException | GroupService.GroupNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        if ("detail".equals(redirectTo)) {
+            return "redirect:/groups/" + id;
+        }
+        return "redirect:/groups";
+    }
+
     @PostMapping("/invitations/{invitationId}/accept")
     public String acceptInvitation(@PathVariable("invitationId") Long invitationId,
                                    @AuthenticationPrincipal CurrentUser currentUser,
@@ -167,8 +212,13 @@ public class GroupController {
     private void populateListModel(Model model, Long userId, int page, int invPage) {
         Pageable groupPageable = PageRequest.of(Math.max(0, page), PAGE_SIZE);
         Pageable invPageable = PageRequest.of(Math.max(0, invPage), PAGE_SIZE);
+        String studentFaculty = profileService.getProfileForUser(userId).faculty();
+        java.util.List<CatalogSubjectDto> facultySubjects = academicCatalogService.getSubjectsByFacultyName(studentFaculty);
+
         model.addAttribute("groupsPage", groupService.getMyGroups(userId, groupPageable));
         model.addAttribute("invitationsPage", groupService.getMyPendingInvitations(userId, invPageable));
         model.addAttribute("currentUserId", userId);
+        model.addAttribute("studentFaculty", studentFaculty);
+        model.addAttribute("facultySubjects", facultySubjects);
     }
 }

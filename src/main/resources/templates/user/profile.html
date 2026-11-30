@@ -129,7 +129,15 @@
                 <div class="form-row-2">
                     <div class="form-field">
                         <label class="form-field__label" for="faculty">Khoa / Ngành</label>
-                        <input class="form-field__input" type="text" id="faculty" th:field="*{faculty}" placeholder="Ví dụ: Công nghệ thông tin" maxlength="100">
+                        <select class="form-field__input" id="faculty" th:field="*{faculty}" th:if="${!faculties.isEmpty()}">
+                            <option value="">-- Chọn khoa / ngành --</option>
+                            <option th:if="${profileForm.faculty != null and !#strings.isEmpty(profileForm.faculty) and !faculties.contains(profileForm.faculty)}"
+                                    th:value="${profileForm.faculty}" th:text="${profileForm.faculty}"></option>
+                            <option th:each="fac : ${faculties}" th:value="${fac}" th:text="${fac}"></option>
+                        </select>
+                        <input class="form-field__input" type="text" id="faculty" th:field="*{faculty}"
+                               th:if="${faculties.isEmpty()}"
+                               placeholder="Ví dụ: Công nghệ thông tin" maxlength="100">
                         <p class="form-field__error" th:if="${#fields.hasErrors('faculty')}" th:errors="*{faculty}"></p>
                     </div>
 
@@ -168,17 +176,22 @@
 
                     <div id="subjectsContainer" class="repeater-list">
                         <div class="repeater-row repeater-row--subject" th:each="sub, iter : *{subjects}">
-                            <input class="form-field__input" type="text"
+                            <input class="form-field__input profile-subject-code" type="text"
                                    th:name="|subjects[${iter.index}].subjectCode|"
                                    th:value="${sub.subjectCode}"
+                                   list="profileSubjectSuggestions"
                                    placeholder="Mã môn (VD: INT1434)" maxlength="30">
-                            <input class="form-field__input" type="text"
+                            <input class="form-field__input profile-subject-name" type="text"
                                    th:name="|subjects[${iter.index}].subjectName|"
                                    th:value="${sub.subjectName}"
                                    placeholder="Tên môn học" maxlength="120">
                             <button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa môn">Xóa</button>
                         </div>
                     </div>
+                    <datalist id="profileSubjectSuggestions" th:if="${facultySubjects != null and !facultySubjects.isEmpty()}">
+                        <option th:each="cs : ${facultySubjects}" th:value="${cs.subjectCode}" th:text="${cs.subjectName}"
+                                th:attr="data-name=${cs.subjectName}"></option>
+                    </datalist>
                     <p class="form-hint">Ví dụ: INT1434 - Phát triển phần mềm hướng đối tượng.</p>
                 </section>
 
@@ -243,13 +256,33 @@
 
             if (addSubjectBtn && subjectsContainer) {
                 bindRemove(subjectsContainer, "subjects", ["subjectCode", "subjectName"]);
+                var subjectDatalist = document.getElementById("profileSubjectSuggestions");
+                var subjectNameMap = {};
+                if (subjectDatalist) {
+                    subjectDatalist.querySelectorAll("option").forEach(function (opt) {
+                        if (opt.value && opt.dataset.name) {
+                            subjectNameMap[opt.value.trim().toLowerCase()] = opt.dataset.name;
+                        }
+                    });
+                }
+                subjectsContainer.addEventListener("input", function (e) {
+                    if (!e.target.classList.contains("profile-subject-code")) return;
+                    var mappedName = subjectNameMap[e.target.value.trim().toLowerCase()];
+                    if (mappedName) {
+                        var row = e.target.closest(".repeater-row");
+                        var nameInput = row ? row.querySelector(".profile-subject-name") : null;
+                        if (nameInput && !nameInput.value.trim()) {
+                            nameInput.value = mappedName;
+                        }
+                    }
+                });
                 addSubjectBtn.addEventListener("click", function () {
                     var idx = subjectsContainer.querySelectorAll(".repeater-row").length;
                     var row = document.createElement("div");
                     row.className = "repeater-row repeater-row--subject";
                     row.innerHTML =
-                        '<input class="form-field__input" type="text" name="subjects[' + idx + '].subjectCode" placeholder="Mã môn (VD: INT1434)" maxlength="30">' +
-                        '<input class="form-field__input" type="text" name="subjects[' + idx + '].subjectName" placeholder="Tên môn học" maxlength="120">' +
+                        '<input class="form-field__input profile-subject-code" type="text" name="subjects[' + idx + '].subjectCode" list="profileSubjectSuggestions" placeholder="Mã môn (VD: INT1434)" maxlength="30">' +
+                        '<input class="form-field__input profile-subject-name" type="text" name="subjects[' + idx + '].subjectName" placeholder="Tên môn học" maxlength="120">' +
                         '<button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa môn">Xóa</button>';
                     subjectsContainer.appendChild(row);
                 });

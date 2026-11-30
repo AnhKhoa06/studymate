@@ -24,4 +24,9 @@ public interface BookingState {
         throw new InvalidBookingStateException(
                 "Không thể hủy đặt phòng đang ở trạng thái " + getStatus().getDisplayName());
     }
+
+    default void complete(Booking booking, LocalDateTime now) {
+        throw new InvalidBookingStateException(
+                "Không thể trả phòng đang ở trạng thái " + getStatus().getDisplayName());
+    }
 }

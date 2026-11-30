@@ -13,7 +13,14 @@
         <div class="inline-form">
             <a th:href="@{/groups}" class="btn btn--secondary">Quay lại danh sách</a>
             <a th:if="${group.viewerIsLeader}" th:href="@{/bookings}" class="btn btn--primary">Đặt phòng cho nhóm</a>
-            <form th:if="${!group.viewerIsLeader}" th:action="@{/groups/{id}/leave(id=${group.id})}" method="post" class="inline-form">
+            <form th:if="${group.viewerIsLeader}" th:action="@{/groups/{id}/delete(id=${group.id})}" method="post" class="inline-form"
+                  data-confirm-title="Xóa nhóm học"
+                  th:attr="data-confirm=|Bạn có chắc chắn muốn xóa nhóm ${group.name}? Toàn bộ dữ liệu thành viên, lời mời và tin nhắn của nhóm sẽ bị xóa.|">
+                <button type="submit" class="btn btn--danger-outline">Xóa nhóm</button>
+            </form>
+            <form th:if="${!group.viewerIsLeader}" th:action="@{/groups/{id}/leave(id=${group.id})}" method="post" class="inline-form"
+                  data-confirm-title="Rời nhóm học"
+                  th:attr="data-confirm=|Bạn có chắc chắn muốn rời khỏi nhóm ${group.name}?|">
                 <button type="submit" class="btn btn--danger-outline">Rời nhóm</button>
             </form>
         </div>
@@ -44,7 +51,31 @@
 
     <!-- Danh sach thanh vien -->
     <section class="card data-table-card">
-        <h2 class="profile-section__title" th:text="|Thành viên (${group.currentMemberCount}/${group.maxMembers})|"></h2>
+        <h2 class="profile-section__title" th:if="${!group.viewerIsLeader}"
+            th:text="|Thành viên (${group.currentMemberCount}/${group.maxMembers})|"></h2>
+        <h2 class="profile-section__title" th:if="${group.viewerIsLeader}">
+            <span class="inline-max-wrap" style="display: inline-flex; align-items: center;">
+                <span>Thành viên (</span><span class="inline-max-view"><span th:text="|${group.currentMemberCount}/|"></span><button type="button"
+                            class="inline-max-trigger"
+                            title="Nhấn để sửa số lượng thành viên tối đa"
+                            style="background: none; border: none; color: inherit; font: inherit; padding: 0 2px; cursor: pointer;"
+                            th:text="${group.maxMembers}"></button><span>)</span></span>
+                <form th:action="@{/groups/{id}/max-members(id=${group.id})}" method="post"
+                      class="inline-form inline-max-form" style="display: none; align-items: center; gap: 4px; font-weight: normal;">
+                    <input type="hidden" name="redirectTo" value="detail">
+                    <span th:text="|${group.currentMemberCount}/|"></span>
+                    <input type="number" name="maxMembers" class="form-field__input form-field__input--compact inline-max-input"
+                           th:value="${group.maxMembers}" th:attr="data-original=${group.maxMembers}"
+                           th:min="${group.currentMemberCount > 2 ? group.currentMemberCount : 2}" max="50" required
+                           style="width: 64px; padding: 2px 6px; height: 28px;" aria-label="Số lượng thành viên tối đa">
+                    <button type="submit" class="btn btn--primary btn--sm"
+                            style="padding: 2px 8px; min-height: 28px;" title="Cập nhật" aria-label="Cập nhật">✓</button>
+                    <button type="button" class="btn btn--secondary btn--sm inline-max-cancel"
+                            style="padding: 2px 8px; min-height: 28px;" title="Hủy" aria-label="Hủy">✕</button>
+                    <span>)</span>
+                </form>
+            </span>
+        </h2>
         <div class="data-table-wrap">
             <table class="data-table">
                 <thead>
@@ -65,7 +96,9 @@
                         </td>
                         <td th:if="${group.viewerIsLeader}" class="data-table__col-actions">
                             <form th:if="${!m.leader}"
-                                  th:action="@{/groups/{id}/remove-member(id=${group.id})}" method="post" class="inline-form">
+                                  th:action="@{/groups/{id}/remove-member(id=${group.id})}" method="post" class="inline-form"
+                                  data-confirm-title="Xóa thành viên"
+                                  th:attr="data-confirm=|Bạn có chắc chắn muốn xóa ${m.fullName} khỏi nhóm?|">
                                 <input type="hidden" name="userId" th:value="${m.userId}">
                                 <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
                             </form>
@@ -98,6 +131,32 @@
             </table>
         </div>
     </section>
+
+    <script>
+        (function () {
+            document.querySelectorAll('.inline-max-wrap').forEach(function (wrap) {
+                const view = wrap.querySelector('.inline-max-view');
+                const trigger = wrap.querySelector('.inline-max-trigger');
+                const form = wrap.querySelector('.inline-max-form');
+                const input = wrap.querySelector('.inline-max-input');
+                const cancelBtn = wrap.querySelector('.inline-max-cancel');
+                if (!view || !trigger || !form || !input || !cancelBtn) return;
+
+                trigger.addEventListener('click', function () {
+                    view.style.display = 'none';
+                    form.style.display = 'inline-flex';
+                    input.focus();
+                    input.select();
+                });
+
+                cancelBtn.addEventListener('click', function () {
+                    input.value = input.getAttribute('data-original') || input.defaultValue;
+                    form.style.display = 'none';
+                    view.style.display = '';
+                });
+            });
+        })();
+    </script>
 </div>
 </body>
 </html>

@@ -5,6 +5,7 @@ import java.util.List;
 public enum BookingStatus {
     PENDING("Chờ duyệt"),
     APPROVED("Đã duyệt"),
+    COMPLETED("Đã trả phòng"),
     REJECTED("Đã từ chối"),
     CANCELLED("Đã hủy");
 

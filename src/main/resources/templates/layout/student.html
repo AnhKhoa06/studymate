@@ -10,8 +10,25 @@
     <nav th:replace="~{layout/fragments/navbar :: studentBottomNav}"></nav>
     <footer th:replace="~{layout/fragments/footer :: footer}"></footer>
     <div th:replace="~{fragments/toast :: toastContainer}"></div>
+
+    <!-- Popup xac nhan thao tac dung chung cho sinh vien -->
+    <div id="studentConfirmModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="studentConfirmTitle">
+        <div class="card modal-card" style="max-width: 420px;">
+            <div class="modal-card__head">
+                <h2 id="studentConfirmTitle" class="modal-card__title">Xác nhận thao tác</h2>
+                <button type="button" id="studentConfirmClose" class="btn btn--secondary btn--sm" aria-label="Đóng">Đóng</button>
+            </div>
+            <p id="studentConfirmMessage" style="margin: 0; color: var(--text); line-height: 1.5;"></p>
+            <div class="modal-card__actions" style="margin-top: var(--space-4);">
+                <button type="button" id="studentConfirmCancel" class="btn btn--secondary btn--sm">Hủy bỏ</button>
+                <button type="button" id="studentConfirmOk" class="btn btn--primary btn--sm">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
     <script th:src="@{/js/theme.js}" defer></script>
     <script th:src="@{/js/navbar.js}" defer></script>
     <script th:src="@{/js/toast.js}" defer></script>
+    <script th:src="@{/js/confirm.js}" defer></script>
 </body>
 </html>

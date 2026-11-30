@@ -29,6 +29,7 @@ public final class MenuRegistry {
 
     private static final List<MenuItem> ADMIN_MENUS = List.of(
             new MenuItem("Tài khoản", "/admin/users", "shield", true, false),
+            new MenuItem("Danh mục học phần", "/admin/catalog", "list", true, false),
             new MenuItem("Nhật ký", "/admin/logs", "clock", true, false)
     );
 

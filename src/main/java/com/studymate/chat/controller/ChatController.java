@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
 @PreAuthorize("hasRole('STUDENT')")
 public class ChatController {
 
-    private static final int MESSAGE_PAGE_SIZE = 20;
+    private static final int MESSAGE_PAGE_SIZE = 200;
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
     private static final Pattern SAFE_FILENAME = Pattern.compile("^[a-zA-Z0-9._-]+$");
     private static final Map<String, String> ALLOWED_IMAGE_TYPES = Map.of(

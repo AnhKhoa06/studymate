@@ -48,6 +48,10 @@ public interface GroupService {
 
     void leaveGroup(Long groupId, Long userId);
 
+    void deleteGroup(Long groupId, Long leaderId);
+
+    void updateMaxMembers(Long groupId, Long leaderId, int maxMembers);
+
     class GroupNotFoundException extends RuntimeException {
         public GroupNotFoundException(String message) {
             super(message);

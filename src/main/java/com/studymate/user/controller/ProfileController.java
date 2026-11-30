@@ -8,6 +8,7 @@ import com.studymate.user.dto.SubjectDto;
 import com.studymate.user.entity.AcademicLevel;
 import com.studymate.user.entity.Role;
 import com.studymate.user.entity.StudyGoal;
+import com.studymate.user.service.AcademicCatalogService;
 import com.studymate.user.service.ProfileService;
 import com.studymate.user.service.UserService;
 import jakarta.validation.Valid;
@@ -33,10 +34,14 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final UserService userService;
+    private final AcademicCatalogService academicCatalogService;
 
-    public ProfileController(ProfileService profileService, UserService userService) {
+    public ProfileController(ProfileService profileService,
+                             UserService userService,
+                             AcademicCatalogService academicCatalogService) {
         this.profileService = profileService;
         this.userService = userService;
+        this.academicCatalogService = academicCatalogService;
     }
 
     @GetMapping
@@ -48,7 +53,7 @@ public class ProfileController {
         if (!model.containsAttribute("profileForm")) {
             model.addAttribute("profileForm", toForm(profile));
         }
-        addReferenceData(model);
+        addReferenceData(model, profile.faculty());
         return "user/profile";
     }
 
@@ -93,7 +98,7 @@ public class ProfileController {
 
         ProfileViewDto profile = profileService.getProfileForUser(userId);
         model.addAttribute("profile", profile);
-        addReferenceData(model);
+        addReferenceData(model, profile.faculty());
         return "user/profile";
     }
 
@@ -123,10 +128,12 @@ public class ProfileController {
         return form;
     }
 
-    private void addReferenceData(Model model) {
+    private void addReferenceData(Model model, String currentFaculty) {
         model.addAttribute("academicLevels", AcademicLevel.values());
         model.addAttribute("studyGoals", StudyGoal.values());
         model.addAttribute("daysOfWeek", DAYS_OF_WEEK);
+        model.addAttribute("faculties", academicCatalogService.getAllFacultyNames());
+        model.addAttribute("facultySubjects", academicCatalogService.getSubjectsByFacultyName(currentFaculty));
     }
 
     private static Map<Integer, String> createDaysOfWeek() {

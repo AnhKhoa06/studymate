@@ -31,9 +31,16 @@
                 </div>
 
                 <div class="form-field">
-                    <label class="form-field__label" for="bookingGroupId">Mã nhóm học <span class="required">*</span></label>
-                    <input class="form-field__input" type="number" id="bookingGroupId" th:field="*{groupId}"
-                           required min="1" placeholder="Nhập ID nhóm học của bạn">
+                    <label class="form-field__label" for="bookingGroupId">Nhóm học <span class="required">*</span></label>
+                    <select class="form-field__input" id="bookingGroupId" th:field="*{groupId}" required>
+                        <option value="">-- Chọn nhóm học của bạn --</option>
+                        <option th:each="g : ${myLeaderGroups}" th:value="${g.id}"
+                                th:text="|${g.name} (${g.subjectCode})|"></option>
+                    </select>
+                    <p class="text-muted" style="font-size: var(--text-xs); margin: 4px 0 0;"
+                       th:if="${#lists.isEmpty(myLeaderGroups)}">
+                        Bạn chưa làm trưởng nhóm nào. Hãy tạo nhóm ở mục <a th:href="@{/groups}">Nhóm học tập</a> trước khi đặt phòng.
+                    </p>
                     <p class="form-field__error" th:if="${#fields.hasErrors('groupId')}" th:errors="*{groupId}"></p>
                 </div>
             </div>
@@ -101,7 +108,7 @@
                 <tbody>
                     <tr th:each="b : ${bookingsPage.content}">
                         <td th:text="|${b.roomCode} (${b.roomBuilding})|"></td>
-                        <td th:text="|Nhóm #${b.groupId}|"></td>
+                        <td th:text="${b.groupName != null ? b.groupName : 'Nhóm #' + b.groupId}"></td>
                         <td th:text="|${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')} - ${#temporals.format(b.endTime, 'HH:mm')}|"></td>
                         <td th:text="${#strings.isEmpty(b.purpose) ? 'Không có' : b.purpose}"></td>
                         <td>
@@ -109,12 +116,40 @@
                         </td>
                         <td th:text="${!#strings.isEmpty(b.rejectionReason) ? b.rejectionReason : ''}"></td>
                         <td class="data-table__col-actions">
-                            <form th:if="${b.status.name() == 'PENDING' or b.status.name() == 'APPROVED'}"
-                                  th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post" class="inline-form">
-                                <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}">
-                                <input type="hidden" name="page" th:value="${bookingsPage.number}">
-                                <button type="submit" class="btn btn--danger-outline btn--sm">Hủy</button>
-                            </form>
+                            <div class="table-actions">
+                                <!-- Nut Huy: chi khi PENDING hoac APPROVED ma chua toi gio hoc -->
+                                <form th:if="${b.status.name() == 'PENDING' or (b.status.name() == 'APPROVED' and b.startTime.isAfter(now))}"
+                                      th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post" class="inline-form"
+                                      data-confirm-title="Hủy yêu cầu đặt phòng"
+                                      th:attr="data-confirm=|Bạn có chắc chắn muốn hủy yêu cầu đặt phòng ${b.roomCode} (${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')})?|">
+                                    <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}">
+                                    <input type="hidden" name="page" th:value="${bookingsPage.number}">
+                                    <button type="submit" class="btn btn--danger-outline btn--sm">Hủy</button>
+                                </form>
+
+                                <!-- Nut Tra phong: chi bam duoc khi da duyet va da toi gio bat dau hoc -->
+                                <form th:if="${b.status.name() == 'APPROVED' and !b.startTime.isAfter(now)}"
+                                      th:action="@{/bookings/{id}/complete(id=${b.id})}" method="post" class="inline-form"
+                                      data-confirm-title="Xác nhận trả phòng"
+                                      th:attr="data-confirm=|Nhóm đã học xong và hoàn trả phòng ${b.roomCode} cho các ca tiếp theo?|">
+                                    <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}">
+                                    <input type="hidden" name="page" th:value="${bookingsPage.number}">
+                                    <button type="submit" class="btn btn--primary btn--sm">Trả phòng</button>
+                                </form>
+                                <button th:if="${b.status.name() == 'APPROVED' and b.startTime.isAfter(now)}"
+                                        type="button" class="btn btn--secondary btn--sm" disabled
+                                        title="Chỉ bấm được khi đã tới giờ bắt đầu học">Trả phòng</button>
+
+                                <!-- Nut Xoa lich su: voi don da ket thuc -->
+                                <form th:if="${b.status.name() == 'CANCELLED' or b.status.name() == 'REJECTED' or b.status.name() == 'COMPLETED'}"
+                                      th:action="@{/bookings/{id}/delete(id=${b.id})}" method="post" class="inline-form"
+                                      data-confirm-title="Xóa lịch sử đặt phòng"
+                                      th:attr="data-confirm=|Bạn có chắc chắn muốn xóa lịch sử đặt phòng ${b.roomCode} (${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')})?|">
+                                    <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}">
+                                    <input type="hidden" name="page" th:value="${bookingsPage.number}">
+                                    <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 </tbody>

@@ -51,7 +51,11 @@
                 <tbody>
                     <tr th:each="b : ${bookingsPage.content}">
                         <td th:text="|${b.roomCode} (${b.roomBuilding})|"></td>
-                        <td th:text="|Nhóm #${b.groupId} (User #${b.requestedByUserId})|"></td>
+                        <td>
+                            <span th:text="${b.groupName != null ? b.groupName : 'Nhóm #' + b.groupId}"></span>
+                            <div class="text-muted" style="font-size: var(--text-xs);"
+                                 th:text="${b.requesterFullName != null ? b.requesterFullName : 'User #' + b.requestedByUserId}"></div>
+                        </td>
                         <td th:text="|${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')} - ${#temporals.format(b.endTime, 'HH:mm')}|"></td>
                         <td th:text="${#strings.isEmpty(b.purpose) ? 'Không có' : b.purpose}"></td>
                         <td>

@@ -20,4 +20,14 @@ public class ApprovedState implements BookingState {
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setUpdatedAt(now);
     }
+
+    @Override
+    public void complete(Booking booking, LocalDateTime now) {
+        // Chi cho phep tra phong khi da toi gio bat dau hoc
+        if (booking.getStartTime().isAfter(now)) {
+            throw new InvalidBookingStateException("Chỉ có thể trả phòng khi đã tới giờ bắt đầu học");
+        }
+        booking.setStatus(BookingStatus.COMPLETED);
+        booking.setUpdatedAt(now);
+    }
 }

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout('Danh mục Khoa & Học phần', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <div class="admin-header">
+        <div>
+            <h2 class="admin-header__title">Danh mục Khoa/Ngành &amp; Học phần</h2>
+            <p class="admin-header__subtitle"
+               th:text="|Hiện có ${faculties.size()} khoa/ngành và ${totalSubjects} học phần trong hệ thống|"></p>
+        </div>
+        <a th:href="@{/admin/catalog/sample.csv}" class="btn btn--secondary">Tải file CSV mẫu</a>
+    </div>
+
+    <!-- Form Import CSV -->
+    <section class="card" style="margin-bottom: var(--space-5);">
+        <h3 class="profile-section__title" style="margin-bottom: var(--space-2);">Import dữ liệu từ file CSV</h3>
+        <p class="text-muted" style="font-size: var(--text-sm); margin-bottom: var(--space-4);">
+            File CSV cần có 3 cột theo thứ tự: <code>faculty_name,subject_code,subject_name</code> (UTF-8).
+            Hệ thống tự động thêm khoa/ngành mới, thêm học phần mới và cập nhật tên nếu mã học phần đã tồn tại.
+        </p>
+
+        <form th:action="@{/admin/catalog/import}" method="post" enctype="multipart/form-data"
+              style="display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end;">
+            <div class="form-field" style="flex: 1 1 280px; margin-bottom: 0;">
+                <label class="form-field__label" for="catalogCsvFile">Chọn file CSV <span class="required">*</span></label>
+                <input class="form-field__input" type="file" id="catalogCsvFile" name="file" accept=".csv,text/csv" required>
+            </div>
+            <button type="submit" class="btn btn--primary">Import danh mục</button>
+        </form>
+
+        <!-- Ket qua chi tiet sau khi import -->
+        <div th:if="${importResult != null}" class="card" style="margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-subtle, var(--surface-secondary));">
+            <p style="margin: 0 0 var(--space-2); font-weight: 600;">
+                Kết quả xử lý <span th:text="${importResult.totalRows}">0</span> dòng:
+                <span th:text="|Khoa mới: ${importResult.facultiesAdded} · Học phần mới: ${importResult.subjectsAdded} · Cập nhật: ${importResult.subjectsUpdated} · Bỏ qua: ${importResult.skippedRows}|"></span>
+            </p>
+            <ul th:if="${!importResult.errors.isEmpty()}" style="margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); color: var(--danger, #dc2626);">
+                <li th:each="err : ${importResult.errors}" th:text="${err}"></li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Tom tat danh sach Khoa/Nganh da import -->
+    <section class="card" th:if="${!faculties.isEmpty()}" style="margin-bottom: var(--space-5);">
+        <h3 class="profile-section__title" style="margin-bottom: var(--space-3);">Các Khoa / Ngành hiện có</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+            <div th:each="f : ${faculties}"
+                 style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-light); font-size: var(--text-sm);">
+                <a th:href="@{/admin/catalog(faculty=${f.name})}" th:text="|${f.name} (${f.subjectCount})|"
+                   style="text-decoration: none; color: inherit;"></a>
+                <form th:action="@{/admin/catalog/faculties/{id}/delete(id=${f.id})}" method="post" class="inline-form"
+                      data-confirm-title="Xóa khoa/ngành"
+                      th:attr="data-confirm=|Xóa khoa ${f.name} và toàn bộ ${f.subjectCount} học phần thuộc khoa này?|">
+                    <button type="submit" class="btn-link" title="Xóa khoa/ngành"
+                            style="border: none; background: none; cursor: pointer; padding: 0 2px; color: var(--text-muted); font-size: var(--text-xs);">✕</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bo loc danh sach hoc phan -->
+    <form th:action="@{/admin/catalog}" method="get" class="card filter-bar">
+        <div class="filter-bar__fields">
+            <div class="form-field filter-bar__search">
+                <label class="form-field__label" for="catalogSearch">Tìm kiếm học phần</label>
+                <input class="form-field__input" type="text" id="catalogSearch" name="q"
+                       th:value="${keyword}" placeholder="Nhập mã học phần hoặc tên môn học...">
+            </div>
+
+            <div class="form-field">
+                <label class="form-field__label" for="catalogFacultyFilter">Khoa / Ngành</label>
+                <select class="form-field__input" id="catalogFacultyFilter" name="faculty">
+                    <option value="">Tất cả khoa/ngành</option>
+                    <option th:each="f : ${faculties}" th:value="${f.name}"
+                            th:text="|${f.name} (${f.subjectCount})|"
+                            th:selected="${selectedFaculty == f.name}"></option>
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-bar__actions">
+            <button type="submit" class="btn btn--primary btn--sm">Lọc</button>
+            <a th:href="@{/admin/catalog}" class="btn btn--secondary btn--sm">Đặt lại</a>
+        </div>
+    </form>
+
+    <!-- Bang danh sach hoc phan -->
+    <div class="card data-table-card">
+        <div class="data-table-wrap" th:if="${!subjectsPage.isEmpty()}">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Khoa / Ngành</th>
+                        <th>Mã học phần</th>
+                        <th>Tên môn học</th>
+                        <th class="data-table__col-actions">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="sub : ${subjectsPage.content}">
+                        <td><span class="badge badge--primary" th:text="${sub.facultyName}"></span></td>
+                        <td><code th:text="${sub.subjectCode}"></code></td>
+                        <td th:text="${sub.subjectName}"></td>
+                        <td class="data-table__col-actions">
+                            <form th:action="@{/admin/catalog/subjects/{id}/delete(id=${sub.id})}" method="post" class="inline-form"
+                                  data-confirm-title="Xóa học phần"
+                                  th:attr="data-confirm=|Xóa học phần ${sub.subjectCode} - ${sub.subjectName}?|">
+                                <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" th:if="${subjectsPage.isEmpty()}">
+            <svg class="icon empty-state__icon" aria-hidden="true"><use href="#icon-list"/></svg>
+            <p class="empty-state__title">Chưa có học phần nào</p>
+            <p class="empty-state__desc">Hãy tải file CSV mẫu hoặc import file CSV danh mục khoa &amp; học phần ở phía trên.</p>
+        </div>
+
+        <div class="pagination" th:if="${subjectsPage.totalPages > 1}">
+            <a class="btn btn--secondary btn--sm"
+               th:if="${subjectsPage.hasPrevious()}"
+               th:href="@{/admin/catalog(faculty=${selectedFaculty}, q=${keyword}, page=${subjectsPage.number - 1})}">Trước</a>
+            <span class="pagination__info" th:text="|Trang ${subjectsPage.number + 1} / ${subjectsPage.totalPages}|"></span>
+            <a class="btn btn--secondary btn--sm"
+               th:if="${subjectsPage.hasNext()}"
+               th:href="@{/admin/catalog(faculty=${selectedFaculty}, q=${keyword}, page=${subjectsPage.number + 1})}">Sau</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

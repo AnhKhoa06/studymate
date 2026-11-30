@@ -18,4 +18,11 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
             countQuery = "SELECT COUNT(gm) FROM GroupMember gm WHERE gm.userId = :userId"
     )
     Page<StudyGroup> findByMemberUserId(@Param("userId") Long userId, Pageable pageable);
+
+    /** Kiem tra nhom con lich dat phong cho duyet hoac da duyet (tranh phu thuoc cheo module room). */
+    @Query(
+            value = "SELECT COUNT(*) FROM bookings WHERE group_id = :groupId AND status IN ('PENDING', 'APPROVED')",
+            nativeQuery = true
+    )
+    long countActiveBookingsForGroup(@Param("groupId") Long groupId);
 }

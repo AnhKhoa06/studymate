@@ -1,6 +1,8 @@
 package com.studymate.room.controller;
 
 import com.studymate.common.security.SecurityUtils;
+import com.studymate.group.dto.GroupSummaryDto;
+import com.studymate.group.service.GroupService;
 import com.studymate.room.dto.BookingCreateRequest;
 import com.studymate.room.dto.BookingDto;
 import com.studymate.room.entity.BookingStatus;
@@ -27,6 +29,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Controller
 @RequestMapping("/bookings")
@@ -37,10 +41,14 @@ public class StudentBookingController {
 
     private final BookingService bookingService;
     private final RoomService roomService;
+    private final GroupService groupService;
 
-    public StudentBookingController(BookingService bookingService, RoomService roomService) {
+    public StudentBookingController(BookingService bookingService,
+                                    RoomService roomService,
+                                    GroupService groupService) {
         this.bookingService = bookingService;
         this.roomService = roomService;
+        this.groupService = groupService;
     }
 
     @GetMapping
@@ -109,15 +117,65 @@ public class StudentBookingController {
         return "redirect:/bookings";
     }
 
+    @PostMapping("/{id}/complete")
+    public String completeBooking(@PathVariable("id") Long id,
+                                  @RequestParam(name = "status", required = false) BookingStatus status,
+                                  @RequestParam(name = "page", defaultValue = "0") int page,
+                                  RedirectAttributes redirectAttributes) {
+        Long userId = requireCurrentUserId();
+        try {
+            BookingDto completed = bookingService.completeBooking(id, userId);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã trả phòng " + completed.roomCode() + " thành công. Phòng hiện đã trống cho nhóm khác.");
+        } catch (BookingService.BookingNotFoundException | InvalidBookingStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        addRedirectParams(redirectAttributes, status, page);
+        return "redirect:/bookings";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String deleteBookingHistory(@PathVariable("id") Long id,
+                                       @RequestParam(name = "status", required = false) BookingStatus status,
+                                       @RequestParam(name = "page", defaultValue = "0") int page,
+                                       RedirectAttributes redirectAttributes) {
+        Long userId = requireCurrentUserId();
+        try {
+            bookingService.deleteBookingHistory(id, userId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xóa bản ghi khỏi lịch sử đặt phòng.");
+        } catch (BookingService.BookingNotFoundException | InvalidBookingStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        addRedirectParams(redirectAttributes, status, page);
+        return "redirect:/bookings";
+    }
+
+    private void addRedirectParams(RedirectAttributes redirectAttributes, BookingStatus status, int page) {
+        if (status != null) {
+            redirectAttributes.addAttribute("status", status.name());
+        }
+        if (page > 0) {
+            redirectAttributes.addAttribute("page", page);
+        }
+    }
+
     private void populateModel(Model model, Long userId, BookingStatus status, int page) {
         int safePage = Math.max(0, page);
         Pageable pageable = PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<BookingDto> bookingsPage = bookingService.findStudentBookings(userId, status, pageable);
 
+        List<GroupSummaryDto> myLeaderGroups = groupService.getMyGroups(userId, PageRequest.of(0, 50))
+                .getContent()
+                .stream()
+                .filter(g -> userId.equals(g.leaderId()))
+                .toList();
+
         model.addAttribute("bookingsPage", bookingsPage);
         model.addAttribute("availableRooms", roomService.listAvailableRoomsForSelection());
+        model.addAttribute("myLeaderGroups", myLeaderGroups);
         model.addAttribute("statuses", BookingStatus.values());
         model.addAttribute("selectedStatus", status);
+        model.addAttribute("now", LocalDateTime.now());
     }
 
     private Long requireCurrentUserId() {

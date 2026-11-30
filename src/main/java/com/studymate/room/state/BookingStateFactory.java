@@ -16,6 +16,7 @@ public final class BookingStateFactory {
         EnumMap<BookingStatus, BookingState> map = new EnumMap<>(BookingStatus.class);
         map.put(BookingStatus.PENDING, new PendingState());
         map.put(BookingStatus.APPROVED, new ApprovedState());
+        map.put(BookingStatus.COMPLETED, new CompletedState());
         map.put(BookingStatus.REJECTED, new RejectedState());
         map.put(BookingStatus.CANCELLED, new CancelledState());
         return map;

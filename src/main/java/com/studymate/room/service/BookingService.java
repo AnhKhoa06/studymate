@@ -166,6 +166,43 @@ public class BookingService {
         return toDto(saved);
     }
 
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional
+    public BookingDto completeBooking(Long bookingId, Long currentUserId) {
+        if (currentUserId == null) {
+            throw new AccessDeniedException("Chưa đăng nhập");
+        }
+        Booking booking = findBookingOrThrow(bookingId);
+        if (!isBookingOwnerOrLeader(booking, currentUserId)) {
+            throw new AccessDeniedException("Bạn không có quyền trả phòng cho nhóm khác");
+        }
+        BookingStateFactory.from(booking.getStatus()).complete(booking, LocalDateTime.now());
+        Booking saved = bookingRepository.save(booking);
+        return toDto(saved);
+    }
+
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional
+    public void deleteBookingHistory(Long bookingId, Long currentUserId) {
+        if (currentUserId == null) {
+            throw new AccessDeniedException("Chưa đăng nhập");
+        }
+        Booking booking = findBookingOrThrow(bookingId);
+        if (!isBookingOwnerOrLeader(booking, currentUserId)) {
+            throw new AccessDeniedException("Bạn không có quyền xóa lịch sử đặt phòng của nhóm khác");
+        }
+        if (booking.getStatus().isOccupyingRoom()) {
+            throw new com.studymate.room.state.InvalidBookingStateException(
+                    "Không thể xóa đơn đang chờ duyệt hoặc đang sử dụng. Vui lòng hủy hoặc trả phòng trước.");
+        }
+        bookingRepository.delete(booking);
+    }
+
+    private boolean isBookingOwnerOrLeader(Booking booking, Long userId) {
+        return Objects.equals(booking.getRequestedByUserId(), userId)
+                || groupLeaderChecker.isGroupLeader(userId, booking.getGroupId());
+    }
+
     // Tai lich dat trong ngay cua nhieu phong bang 1 truy van gom nhom theo roomId, tranh N+1
     @PreAuthorize("isAuthenticated()")
     @Transactional(readOnly = true)
@@ -214,6 +251,8 @@ public class BookingService {
         }
     }
 
+    // groupName va requesterFullName null o day vi chi dung cho flash message sau mutation,
+    // khong hien thi trong template. Template luon dung du lieu tu JPQL query co JOIN.
     private BookingDto toDto(Booking booking) {
         Room room = booking.getRoom();
         return new BookingDto(
@@ -222,7 +261,9 @@ public class BookingService {
                 room.getCode(),
                 room.getBuilding(),
                 booking.getGroupId(),
+                null,
                 booking.getRequestedByUserId(),
+                null,
                 booking.getStartTime(),
                 booking.getEndTime(),
                 booking.getPurpose(),

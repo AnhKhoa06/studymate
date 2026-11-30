@@ -365,6 +365,40 @@ public class GroupServiceImpl implements GroupService {
         ));
     }
 
+    @Override
+    @Transactional
+    public void deleteGroup(Long groupId, Long leaderId) {
+        StudyGroup group = requireGroup(groupId);
+        requireLeader(group, leaderId);
+
+        if (studyGroupRepository.countActiveBookingsForGroup(groupId) > 0) {
+            throw new GroupRuleException(
+                    "Nhóm đang có lịch đặt phòng chờ duyệt hoặc đã duyệt. Vui lòng hủy hoặc trả phòng trước khi xóa nhóm.");
+        }
+
+        studyGroupRepository.delete(group);
+    }
+
+    @Override
+    @Transactional
+    public void updateMaxMembers(Long groupId, Long leaderId, int maxMembers) {
+        StudyGroup group = requireGroup(groupId);
+        requireLeader(group, leaderId);
+
+        if (maxMembers < 2 || maxMembers > 50) {
+            throw new GroupRuleException("Số lượng thành viên tối đa phải từ 2 đến 50");
+        }
+        int currentCount = groupMemberRepository.countByGroupId(groupId);
+        if (maxMembers < currentCount) {
+            throw new GroupRuleException(
+                    "Số lượng tối đa không thể nhỏ hơn số thành viên hiện tại (" + currentCount + ")");
+        }
+
+        group.setMaxMembers(maxMembers);
+        group.setUpdatedAt(LocalDateTime.now());
+        studyGroupRepository.save(group);
+    }
+
     // --- Phuong thuc noi bo ---
 
     private StudyGroup requireGroup(Long groupId) {

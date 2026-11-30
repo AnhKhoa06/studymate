@@ -32,7 +32,9 @@
                             <form th:action="@{/groups/invitations/{id}/accept(id=${inv.id})}" method="post" class="inline-form">
                                 <button type="submit" class="btn btn--primary btn--sm">Chấp nhận</button>
                             </form>
-                            <form th:action="@{/groups/invitations/{id}/decline(id=${inv.id})}" method="post" class="inline-form">
+                            <form th:action="@{/groups/invitations/{id}/decline(id=${inv.id})}" method="post" class="inline-form"
+                                  data-confirm-title="Từ chối lời mời"
+                                  th:attr="data-confirm=|Bạn có chắc chắn muốn từ chối lời mời tham gia nhóm ${inv.groupName}?|">
                                 <button type="submit" class="btn btn--danger-outline btn--sm">Từ chối</button>
                             </form>
                         </td>
@@ -62,11 +64,41 @@
                 </div>
             </div>
 
+            <div class="form-field" th:if="${facultySubjects != null and !facultySubjects.isEmpty()}">
+                <label class="form-field__label">
+                    Chọn học phần theo khoa (<span th:text="${studentFaculty}"></span>)
+                </label>
+                <div class="searchable-select" id="subjectSearchable">
+                    <input class="form-field__input searchable-select__input" type="text"
+                           id="groupSubjectSearch" autocomplete="off"
+                           placeholder="Gõ mã hoặc tên môn để tìm...">
+                    <ul class="searchable-select__list" id="groupSubjectList" role="listbox">
+                        <li th:each="cs : ${facultySubjects}"
+                            class="searchable-select__item" role="option"
+                            th:attr="data-code=${cs.subjectCode},data-name=${cs.subjectName}"
+                            th:text="|${cs.subjectCode} - ${cs.subjectName}|"></li>
+                        <li class="searchable-select__item searchable-select__item--custom" role="option"
+                            data-code="__custom__" data-name="">Khác (tự nhập mã &amp; tên môn)...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="text-muted" style="font-size: var(--text-xs); margin: 0;"
+               th:if="${facultySubjects == null or facultySubjects.isEmpty()}">
+                <span th:if="${studentFaculty == null or #strings.isEmpty(studentFaculty)}">
+                    Bạn chưa chọn Khoa / Ngành trong <a th:href="@{/profile}">Hồ sơ học tập</a>. Hãy cập nhật hồ sơ để lọc đúng môn học của khoa, hoặc nhập thủ công bên dưới.
+                </span>
+                <span th:if="${studentFaculty != null and !#strings.isEmpty(studentFaculty)}">
+                    Khoa <strong th:text="${studentFaculty}"></strong> chưa có danh mục học phần được import. Bạn có thể nhập thủ công bên dưới.
+                </span>
+            </p>
+
             <div class="form-row-2">
                 <div class="form-field">
                     <label class="form-field__label" for="groupSubjectCode">Mã môn học <span class="required">*</span></label>
                     <input class="form-field__input" type="text" id="groupSubjectCode" th:field="*{subjectCode}"
-                           maxlength="30" required placeholder="VD: INT2204">
+                           maxlength="30" required
+                           placeholder="VD: 1130299 hoặc OOP">
                     <p class="form-field__error" th:if="${#fields.hasErrors('subjectCode')}" th:errors="*{subjectCode}"></p>
                 </div>
 
@@ -114,13 +146,45 @@
                             </a>
                         </td>
                         <td th:text="|${g.subjectCode} - ${g.subjectName}|"></td>
-                        <td th:text="|${g.currentMemberCount} / ${g.maxMembers}|"></td>
+                        <td>
+                            <span th:if="${g.leaderId != currentUserId}" th:text="|${g.currentMemberCount} / ${g.maxMembers}|"></span>
+                            <div th:if="${g.leaderId == currentUserId}" class="inline-max-wrap">
+                                <span class="inline-max-view">
+                                    <span th:text="|${g.currentMemberCount} / |"></span><button type="button"
+                                            class="inline-max-trigger"
+                                            title="Nhấn để sửa số lượng thành viên tối đa"
+                                            style="background: none; border: none; color: inherit; font: inherit; padding: 0 2px; cursor: pointer;"
+                                            th:text="${g.maxMembers}"></button>
+                                </span>
+                                <form th:action="@{/groups/{id}/max-members(id=${g.id})}" method="post"
+                                      class="inline-form inline-max-form" style="display: none; align-items: center; gap: 4px;">
+                                    <input type="hidden" name="redirectTo" value="list">
+                                    <span th:text="|${g.currentMemberCount} / |"></span>
+                                    <input type="number" name="maxMembers" class="form-field__input form-field__input--compact inline-max-input"
+                                           th:value="${g.maxMembers}" th:attr="data-original=${g.maxMembers}"
+                                           th:min="${g.currentMemberCount > 2 ? g.currentMemberCount : 2}" max="50" required
+                                           style="width: 64px; padding: 2px 6px; height: 28px;" aria-label="Số lượng thành viên tối đa">
+                                    <button type="submit" class="btn btn--primary btn--sm"
+                                            style="padding: 2px 8px; min-height: 28px;" title="Cập nhật" aria-label="Cập nhật">✓</button>
+                                    <button type="button" class="btn btn--secondary btn--sm inline-max-cancel"
+                                            style="padding: 2px 8px; min-height: 28px;" title="Hủy" aria-label="Hủy">✕</button>
+                                </form>
+                            </div>
+                        </td>
                         <td>
                             <span class="status-pill status-pill--active" th:if="${g.leaderId == currentUserId}">Trưởng nhóm</span>
                             <span class="status-pill" th:if="${g.leaderId != currentUserId}">Thành viên</span>
                         </td>
                         <td class="data-table__col-actions">
-                            <a th:href="@{/groups/{id}(id=${g.id})}" class="btn btn--secondary btn--sm">Chi tiết</a>
+                            <div class="table-actions">
+                                <a th:href="@{/groups/{id}(id=${g.id})}" class="btn btn--secondary btn--sm">Chi tiết</a>
+                                <form th:if="${g.leaderId == currentUserId}"
+                                      th:action="@{/groups/{id}/delete(id=${g.id})}" method="post" class="inline-form"
+                                      data-confirm-title="Xóa nhóm học"
+                                      th:attr="data-confirm=|Bạn có chắc chắn muốn xóa nhóm ${g.name}? Toàn bộ dữ liệu thành viên, lời mời và tin nhắn của nhóm sẽ bị xóa.|">
+                                    <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 </tbody>
@@ -142,6 +206,129 @@
                th:href="@{/groups(page=${groupsPage.number + 1}, invPage=${invitationsPage.number})}">Sau</a>
         </div>
     </section>
+
+    <script>
+        (function () {
+            var wrap = document.getElementById('subjectSearchable');
+            var searchInput = document.getElementById('groupSubjectSearch');
+            var list = document.getElementById('groupSubjectList');
+            var codeInput = document.getElementById('groupSubjectCode');
+            var nameInput = document.getElementById('groupSubjectName');
+            if (!wrap || !searchInput || !list || !codeInput || !nameInput) return;
+
+            var items = list.querySelectorAll('.searchable-select__item');
+            var selectedIndex = -1;
+
+            function showList() { list.classList.add('searchable-select__list--open'); }
+            function hideList() { list.classList.remove('searchable-select__list--open'); selectedIndex = -1; clearHighlight(); }
+            function clearHighlight() { items.forEach(function (li) { li.classList.remove('searchable-select__item--highlighted'); }); }
+            function highlightIndex(idx) {
+                clearHighlight();
+                var visible = getVisible();
+                if (idx >= 0 && idx < visible.length) {
+                    visible[idx].classList.add('searchable-select__item--highlighted');
+                    visible[idx].scrollIntoView({ block: 'nearest' });
+                }
+            }
+            function getVisible() { return Array.from(items).filter(function (li) { return li.style.display !== 'none'; }); }
+
+            function filterItems() {
+                var query = searchInput.value.trim().toLowerCase();
+                items.forEach(function (li) {
+                    if (li.dataset.code === '__custom__') { li.style.display = ''; return; }
+                    var text = (li.dataset.code + ' ' + li.dataset.name).toLowerCase();
+                    li.style.display = text.indexOf(query) !== -1 ? '' : 'none';
+                });
+                selectedIndex = -1;
+                clearHighlight();
+            }
+
+            function selectItem(li) {
+                var code = li.dataset.code;
+                var name = li.dataset.name;
+                if (code === '__custom__') {
+                    searchInput.value = '';
+                    codeInput.value = '';
+                    nameInput.value = '';
+                    codeInput.readOnly = false;
+                    nameInput.readOnly = false;
+                    codeInput.focus();
+                } else {
+                    searchInput.value = code + ' - ' + name;
+                    codeInput.value = code;
+                    nameInput.value = name;
+                    codeInput.readOnly = true;
+                    nameInput.readOnly = true;
+                }
+                hideList();
+            }
+
+            searchInput.addEventListener('focus', function () { filterItems(); showList(); });
+            searchInput.addEventListener('input', function () { filterItems(); showList(); });
+
+            searchInput.addEventListener('keydown', function (e) {
+                var visible = getVisible();
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    selectedIndex = Math.min(selectedIndex + 1, visible.length - 1);
+                    highlightIndex(selectedIndex);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    selectedIndex = Math.max(selectedIndex - 1, 0);
+                    highlightIndex(selectedIndex);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (selectedIndex >= 0 && selectedIndex < visible.length) {
+                        selectItem(visible[selectedIndex]);
+                    }
+                } else if (e.key === 'Escape') {
+                    hideList();
+                    searchInput.blur();
+                }
+            });
+
+            list.addEventListener('click', function (e) {
+                var li = e.target.closest('.searchable-select__item');
+                if (li) selectItem(li);
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!wrap.contains(e.target)) hideList();
+            });
+
+            /* Nếu đã có giá trị (validation lỗi quay lại) thì hiển thị lại */
+            if (codeInput.value && codeInput.value !== '__custom__') {
+                var match = Array.from(items).find(function (li) { return li.dataset.code === codeInput.value; });
+                if (match) searchInput.value = match.dataset.code + ' - ' + match.dataset.name;
+                codeInput.readOnly = true;
+                nameInput.readOnly = true;
+            }
+        })();
+
+        (function () {
+            document.querySelectorAll('.inline-max-wrap').forEach(function (wrap) {
+                const view = wrap.querySelector('.inline-max-view');
+                const trigger = wrap.querySelector('.inline-max-trigger');
+                const form = wrap.querySelector('.inline-max-form');
+                const input = wrap.querySelector('.inline-max-input');
+                const cancelBtn = wrap.querySelector('.inline-max-cancel');
+                if (!view || !trigger || !form || !input || !cancelBtn) return;
+
+                trigger.addEventListener('click', function () {
+                    view.style.display = 'none';
+                    form.style.display = 'inline-flex';
+                    input.focus();
+                    input.select();
+                });
+
+                cancelBtn.addEventListener('click', function () {
+                    input.value = input.getAttribute('data-original') || input.defaultValue;
+                    form.style.display = 'none';
+                    view.style.display = '';
+                });
+            });
+        })();
+    </script>
 </div>
 </body>
 </html>

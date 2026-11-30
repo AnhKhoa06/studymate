@@ -57,18 +57,27 @@ class BookingStateTest {
                 .isInstanceOf(InvalidBookingStateException.class);
         assertThatThrownBy(() -> BookingStateFactory.from(approved.getStatus()).reject(approved, 99L, "Lý do", NOW))
                 .isInstanceOf(InvalidBookingStateException.class);
+        assertThatThrownBy(() -> BookingStateFactory.from(approved.getStatus()).complete(approved, NOW))
+                .isInstanceOf(InvalidBookingStateException.class);
+
+        Booking startedForComplete = bookingWithStatus(BookingStatus.APPROVED);
+        startedForComplete.setStartTime(NOW);
+        BookingStateFactory.from(startedForComplete.getStatus()).complete(startedForComplete, NOW);
+        assertThat(startedForComplete.getStatus()).isEqualTo(BookingStatus.COMPLETED);
     }
 
     @Test
-    @DisplayName("REJECTED và CANCELLED: là trạng thái kết thúc, mọi chuyển đổi đều bị từ chối")
+    @DisplayName("REJECTED, CANCELLED và COMPLETED: là trạng thái kết thúc, mọi chuyển đổi đều bị từ chối")
     void terminalStates_rejectAllTransitions() {
-        for (BookingStatus terminal : new BookingStatus[]{BookingStatus.REJECTED, BookingStatus.CANCELLED}) {
+        for (BookingStatus terminal : new BookingStatus[]{BookingStatus.REJECTED, BookingStatus.CANCELLED, BookingStatus.COMPLETED}) {
             Booking booking = bookingWithStatus(terminal);
             assertThatThrownBy(() -> BookingStateFactory.from(booking.getStatus()).approve(booking, 99L, NOW))
                     .isInstanceOf(InvalidBookingStateException.class);
             assertThatThrownBy(() -> BookingStateFactory.from(booking.getStatus()).reject(booking, 99L, "Lý do", NOW))
                     .isInstanceOf(InvalidBookingStateException.class);
             assertThatThrownBy(() -> BookingStateFactory.from(booking.getStatus()).cancel(booking, NOW))
+                    .isInstanceOf(InvalidBookingStateException.class);
+            assertThatThrownBy(() -> BookingStateFactory.from(booking.getStatus()).complete(booking, NOW))
                     .isInstanceOf(InvalidBookingStateException.class);
         }
     }
