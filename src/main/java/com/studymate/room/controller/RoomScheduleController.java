@@ -59,6 +59,7 @@ public class RoomScheduleController {
 
         model.addAttribute("roomsPage", roomsPage);
         model.addAttribute("schedulesByRoomId", schedulesByRoomId);
+        model.addAttribute("blockedSlotsByRoomId", bookingService.findBlockedSlotsForRooms(roomIds, selectedDate));
         model.addAttribute("selectedDate", selectedDate);
         model.addAttribute("buildings", roomService.listDistinctBuildings());
         model.addAttribute("keyword", keyword != null ? keyword.trim() : "");

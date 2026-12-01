@@ -1,0 +1,203 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{layout/staff :: layout('Khóa phòng theo giờ', ~{::content})}"
+>
+  <body>
+    <div th:fragment="content">
+      <div class="admin-header">
+        <div>
+          <h2 class="admin-header__title">Khóa phòng theo khung giờ</h2>
+          <p class="admin-header__subtitle">
+            Dùng khi cần giữ phòng cho dạy bù, thi... Sinh viên không đặt được
+            trong khung giờ đã khóa.
+          </p>
+        </div>
+      </div>
+
+      <section class="card" style="margin-bottom: var(--space-5)">
+        <h3 class="profile-section__title">Khóa phòng mới</h3>
+        <form
+          th:action="@{/manager/room-blocks}"
+          th:object="${blockForm}"
+          method="post"
+          class="modal-card__form"
+        >
+          <div
+            th:if="${#fields.hasGlobalErrors()}"
+            class="alert alert--danger"
+            role="alert"
+          >
+            <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label class="form-field__label" for="blockRoomId"
+                >Phòng <span class="required">*</span></label
+              >
+              <select
+                class="form-field__input"
+                id="blockRoomId"
+                th:field="*{roomId}"
+                required
+              >
+                <option value="">-- Chọn phòng --</option>
+                <option
+                  th:each="room : ${rooms}"
+                  th:value="${room.id}"
+                  th:text="|${room.building} - ${room.code}|"
+                ></option>
+              </select>
+              <p
+                class="form-field__error"
+                th:if="${#fields.hasErrors('roomId')}"
+                th:errors="*{roomId}"
+              ></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="blockReason"
+                >Lý do <span class="required">*</span></label
+              >
+              <input
+                class="form-field__input"
+                type="text"
+                id="blockReason"
+                th:field="*{reason}"
+                maxlength="255"
+                required
+                placeholder="Dạy bù, phòng thi..."
+              />
+              <p
+                class="form-field__error"
+                th:if="${#fields.hasErrors('reason')}"
+                th:errors="*{reason}"
+              ></p>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label class="form-field__label" for="blockStart"
+                >Bắt đầu <span class="required">*</span></label
+              >
+              <input
+                class="form-field__input"
+                type="datetime-local"
+                id="blockStart"
+                name="startTime"
+                th:value="${blockForm.startTime != null ? #temporals.format(blockForm.startTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                required
+              />
+              <p
+                class="form-field__error"
+                th:if="${#fields.hasErrors('startTime')}"
+                th:errors="*{startTime}"
+              ></p>
+            </div>
+
+            <div class="form-field">
+              <label class="form-field__label" for="blockEnd"
+                >Kết thúc <span class="required">*</span></label
+              >
+              <input
+                class="form-field__input"
+                type="datetime-local"
+                id="blockEnd"
+                name="endTime"
+                th:value="${blockForm.endTime != null ? #temporals.format(blockForm.endTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                required
+              />
+              <p
+                class="form-field__error"
+                th:if="${#fields.hasErrors('endTime')}"
+                th:errors="*{endTime}"
+              ></p>
+            </div>
+          </div>
+
+          <div class="modal-card__actions">
+            <button type="submit" class="btn btn--primary">Khóa phòng</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="card data-table-card">
+        <h3
+          class="profile-section__title"
+          style="padding: var(--space-4) var(--space-4) 0"
+        >
+          Các khung giờ đang khóa
+        </h3>
+        <div class="data-table-wrap" th:if="${!blocksPage.isEmpty()}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tòa nhà</th>
+                <th>Tên phòng</th>
+                <th>Từ</th>
+                <th>Đến</th>
+                <th>Lý do</th>
+                <th class="data-table__col-actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="b : ${blocksPage.content}">
+                <td th:text="${b.building}"></td>
+                <td th:text="${b.roomCode}"></td>
+                <td
+                  th:text="${#temporals.format(b.startTime, 'HH:mm dd/MM/yyyy')}"
+                ></td>
+                <td
+                  th:text="${#temporals.format(b.endTime, 'HH:mm dd/MM/yyyy')}"
+                ></td>
+                <td th:text="${b.reason}"></td>
+                <td class="data-table__col-actions">
+                  <form
+                    th:action="@{/manager/room-blocks/{id}/delete(id=${b.id})}"
+                    method="post"
+                    class="inline-form"
+                    data-confirm-title="Mở khóa phòng"
+                    th:attr="data-confirm=|Mở khóa phòng ${b.roomCode} trong khung giờ này?|"
+                  >
+                    <button
+                      type="submit"
+                      class="btn btn--danger-outline btn--sm"
+                    >
+                      Mở khóa
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${blocksPage.isEmpty()}">
+          <p class="empty-state__title">Chưa có khung giờ nào bị khóa</p>
+        </div>
+
+        <div class="pagination" th:if="${blocksPage.totalPages > 1}">
+          <a
+            class="btn btn--secondary btn--sm"
+            th:if="${blocksPage.hasPrevious()}"
+            th:href="@{/manager/room-blocks(page=${blocksPage.number - 1})}"
+            >Trước</a
+          >
+          <span
+            class="pagination__info"
+            th:text="|Trang ${blocksPage.number + 1} / ${blocksPage.totalPages}|"
+          ></span>
+          <a
+            class="btn btn--secondary btn--sm"
+            th:if="${blocksPage.hasNext()}"
+            th:href="@{/manager/room-blocks(page=${blocksPage.number + 1})}"
+            >Sau</a
+          >
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

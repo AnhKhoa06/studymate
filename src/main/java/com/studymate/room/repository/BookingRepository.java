@@ -6,8 +6,10 @@ import com.studymate.room.entity.BookingStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -15,6 +17,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+        long countByStatus(BookingStatus status);
+        boolean existsByRoomId(Long roomId);
+        boolean existsByRoomIdAndStatusIn(Long roomId, Collection<BookingStatus> statuses);
+
+        @Modifying
+        @Query("DELETE FROM Booking b WHERE b.room.id = :roomId")
+        void deleteAllByRoomId(@Param("roomId") Long roomId);
 
     // Kiem tra chong lan khung gio [startTime, endTime) voi cac trang thai dang giu phong
     @Query("""

@@ -21,17 +21,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.studymate.room.dto.RoomImportResultDto;
+import com.studymate.room.service.RoomImportService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
 @Controller
 @RequestMapping("/manager/rooms")
 @PreAuthorize("hasRole('MANAGER')")
 public class ManagerRoomController {
-
     private static final int PAGE_SIZE = 10;
 
     private final RoomService roomService;
+    private final RoomImportService roomImportService;
 
-    public ManagerRoomController(RoomService roomService) {
+    public ManagerRoomController(RoomService roomService, RoomImportService roomImportService) {
         this.roomService = roomService;
+        this.roomImportService = roomImportService;
     }
 
     @GetMapping
@@ -56,6 +64,29 @@ public class ManagerRoomController {
         model.addAttribute("selectedBuilding", building != null ? building.trim() : "");
         model.addAttribute("selectedStatus", status);
         return "manager/rooms";
+    }
+
+    @PostMapping("/import")
+    public String importRooms(@RequestParam("file") MultipartFile file,
+                            RedirectAttributes redirectAttributes) {
+        try {
+            RoomImportResultDto result = roomImportService.importCsv(file);
+            redirectAttributes.addFlashAttribute("importResult", result);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Import hoàn tất: +" + result.roomsAdded() + " phòng mới, cập nhật "
+                            + result.roomsUpdated() + " phòng.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/manager/rooms";
+    }
+
+    @GetMapping("/sample.csv")
+    public ResponseEntity<byte[]> downloadSampleCsv() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"qnu_rooms_sample.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(roomImportService.generateSampleCsv());
     }
 
     @GetMapping("/new")
@@ -160,10 +191,23 @@ public class ManagerRoomController {
         return "redirect:/manager/rooms";
     }
 
+    @PostMapping("/{id}/delete")
+    public String deleteRoom(@PathVariable("id") Long id,
+                            RedirectAttributes redirectAttributes) {
+        try {
+            roomService.deleteRoom(id);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã xóa phòng học.");
+        } catch (RoomService.RoomNotFoundException | IllegalStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/manager/rooms";
+    }
+
     private void prepareFormModel(Model model, boolean isEdit, Long roomId) {
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("pageTitle", isEdit ? "Cập nhật phòng học" : "Thêm phòng học");
         model.addAttribute("formAction", isEdit ? "/manager/rooms/" + roomId : "/manager/rooms");
         model.addAttribute("statuses", RoomStatus.values());
+        model.addAttribute("buildings", roomService.listDistinctBuildings());
     }
 }

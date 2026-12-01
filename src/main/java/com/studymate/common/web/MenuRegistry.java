@@ -24,6 +24,8 @@ public final class MenuRegistry {
     private static final List<MenuItem> MANAGER_MENUS = List.of(
             new MenuItem("Quản lý phòng", "/manager/rooms", "door", true, false),
             new MenuItem("Duyệt đặt phòng", "/manager/bookings", "check", true, false),
+            new MenuItem("Khóa phòng", "/manager/room-blocks", "lock", true, false),
+            new MenuItem("Lịch học", "/manager/room-schedules", "calendar", true, false),
             new MenuItem("Thống kê", "/manager/dashboard", "chart", true, false)
     );
 

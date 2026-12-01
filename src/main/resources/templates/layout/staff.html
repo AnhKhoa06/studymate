@@ -1,33 +1,98 @@
-<!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)">
-<head th:replace="~{layout/fragments/head :: head(${title})}"></head>
-<body class="layout-staff">
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  th:fragment="layout(title, content)"
+>
+  <head th:replace="~{layout/fragments/head :: head(${title})}"></head>
+  <body class="layout-staff">
     <aside th:replace="~{layout/fragments/navbar :: staffSidebar}"></aside>
 
     <div class="layout-staff__wrapper">
-        <header class="layout-staff__header">
-            <div class="layout-staff__header-left">
-                <button type="button" class="sidebar-toggle" id="sidebarToggleBtn" aria-expanded="false" aria-controls="staffSidebar" aria-label="Mở menu quản trị">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg>
-                </button>
-                <h1 class="layout-staff__title" th:text="${title}">Quản lý</h1>
-            </div>
+      <header class="layout-staff__header">
+        <div class="layout-staff__header-left">
+          <button
+            type="button"
+            class="sidebar-toggle"
+            id="sidebarToggleBtn"
+            aria-expanded="false"
+            aria-controls="staffSidebar"
+            aria-label="Mở menu quản trị"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-list" /></svg>
+          </button>
+          <h1 class="layout-staff__title" th:text="${title}">Quản lý</h1>
+        </div>
 
-            <div th:replace="~{layout/fragments/navbar :: staffHeaderActions}"></div>
-        </header>
+        <div
+          th:replace="~{layout/fragments/navbar :: staffHeaderActions}"
+        ></div>
+      </header>
 
-        <main class="layout-staff__main">
-            <th:block th:replace="${content}"></th:block>
-        </main>
+      <main class="layout-staff__main">
+        <th:block th:replace="${content}"></th:block>
+      </main>
 
-        <footer th:replace="~{layout/fragments/footer :: footer}"></footer>
+      <footer th:replace="~{layout/fragments/footer :: footer}"></footer>
+    </div>
+
+    <!-- Popup xác nhận thao tác dùng chung cho Manager/Admin (confirm.js tìm theo id studentConfirm*) -->
+    <div
+      id="studentConfirmModal"
+      class="modal-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="studentConfirmTitle"
+    >
+      <div class="card modal-card" style="max-width: 420px">
+        <div class="modal-card__head">
+          <h2 id="studentConfirmTitle" class="modal-card__title">
+            Xác nhận thao tác
+          </h2>
+          <button
+            type="button"
+            id="studentConfirmClose"
+            class="btn btn--secondary btn--sm"
+            aria-label="Đóng"
+          >
+            Đóng
+          </button>
+        </div>
+        <p
+          id="studentConfirmMessage"
+          style="margin: 0; color: var(--text); line-height: 1.5"
+        ></p>
+        <div class="modal-card__actions" style="margin-top: var(--space-4)">
+          <button
+            type="button"
+            id="studentConfirmCancel"
+            class="btn btn--secondary btn--sm"
+          >
+            Hủy bỏ
+          </button>
+          <button
+            type="button"
+            id="studentConfirmOk"
+            class="btn btn--primary btn--sm"
+          >
+            Xác nhận
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
     <div th:replace="~{fragments/toast :: toastContainer}"></div>
-    <div th:replace="~{fragments/icons :: svgSprite}" style="display:none;" hidden aria-hidden="true"></div>
+    <div
+      th:replace="~{fragments/icons :: svgSprite}"
+      style="display: none"
+      hidden
+      aria-hidden="true"
+    ></div>
     <script th:src="@{/js/theme.js}" defer></script>
     <script th:src="@{/js/staff-drawer.js}" defer></script>
     <script th:src="@{/js/toast.js}" defer></script>
-</body>
+    <script th:src="@{/js/confirm.js}" defer></script>
+  </body>
 </html>

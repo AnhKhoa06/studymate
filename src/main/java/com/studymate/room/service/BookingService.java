@@ -20,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import com.studymate.room.dto.RoomSlotDto;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -37,15 +38,18 @@ public class BookingService {
     private final RoomRepository roomRepository;
     private final GroupLeaderChecker groupLeaderChecker;
     private final ApplicationEventPublisher eventPublisher;
+    private final RoomAvailabilityGuard availabilityGuard;
 
     public BookingService(BookingRepository bookingRepository,
-                          RoomRepository roomRepository,
-                          GroupLeaderChecker groupLeaderChecker,
-                          ApplicationEventPublisher eventPublisher) {
+                        RoomRepository roomRepository,
+                        GroupLeaderChecker groupLeaderChecker,
+                        ApplicationEventPublisher eventPublisher,
+                        RoomAvailabilityGuard availabilityGuard) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
         this.groupLeaderChecker = groupLeaderChecker;
         this.eventPublisher = eventPublisher;
+        this.availabilityGuard = availabilityGuard;
     }
 
     // Dung READ_COMMITTED + khoa bi quan FOR UPDATE tren ban ghi Room de hai giao dich dong thoi
@@ -79,6 +83,9 @@ public class BookingService {
             throw new BookingConflictException("Phòng học đã có lịch đặt trong khung giờ này");
         }
 
+        // Chặn thêm khung giờ bị khóa hoặc có lịch học chính khóa
+        availabilityGuard.assertNotBlocked(room, request.getStartTime(), request.getEndTime());
+
         LocalDateTime now = LocalDateTime.now();
         Booking booking = new Booking();
         booking.setRoom(room);
@@ -102,6 +109,10 @@ public class BookingService {
             throw new AccessDeniedException("Chưa đăng nhập");
         }
         Booking booking = findBookingOrThrow(bookingId);
+        // Kiểm tra lại lúc duyệt phòng khi Manager vừa khóa phòng hoặc import lịch học mới
+        if (booking.getStatus() == BookingStatus.PENDING) {
+            availabilityGuard.assertNotBlocked(booking.getRoom(), booking.getStartTime(), booking.getEndTime());
+        }
         BookingStateFactory.from(booking.getStatus()).approve(booking, managerUserId, LocalDateTime.now());
         Booking saved = bookingRepository.save(booking);
         eventPublisher.publishEvent(new BookingApprovedEvent(
@@ -216,6 +227,12 @@ public class BookingService {
         return bookingRepository.findBookingsForRoomsInRange(roomIds, dayStart, dayEnd, BookingStatus.ACTIVE_STATUSES)
                 .stream()
                 .collect(Collectors.groupingBy(BookingDto::roomId));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Transactional(readOnly = true)
+    public Map<Long, List<RoomSlotDto>> findBlockedSlotsForRooms(Collection<Long> roomIds, LocalDate date) {
+        return availabilityGuard.findBusySlots(roomIds, date);
     }
 
     @PreAuthorize("hasRole('STUDENT')")
