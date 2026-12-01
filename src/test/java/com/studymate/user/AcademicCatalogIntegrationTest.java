@@ -72,7 +72,7 @@ class AcademicCatalogIntegrationTest {
 
         mockMvc.perform(get("/admin/catalog"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
 
         mockMvc.perform(get("/admin/catalog").with(user(principalOf(student))))
                 .andExpect(status().isForbidden());
@@ -166,6 +166,7 @@ class AcademicCatalogIntegrationTest {
         u.setFullName("Test User");
         u.setRole(role);
         u.setEnabled(true);
+        u.setCreatedAt(java.time.LocalDateTime.now());
         return userRepository.save(u);
     }
 

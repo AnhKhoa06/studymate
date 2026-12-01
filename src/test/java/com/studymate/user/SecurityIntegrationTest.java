@@ -566,13 +566,14 @@ class SecurityIntegrationTest {
         assertThat(desktopMenuContent).contains("href=\"/matching\"");
         assertThat(desktopMenuContent).contains("href=\"/groups\"");
         assertThat(desktopMenuContent).contains("href=\"/bookings\"");
+        assertThat(desktopMenuContent).contains("href=\"/insight\"");
         assertThat(desktopMenuContent).contains("href=\"/chat\"");
 
-        // Hang menu sinh vien co dung 5 lien ket (Trang chu, Tim ban, Nhom, Dat phong, Chat)
+        // Hang menu sinh vien co dung 6 lien ket (Trang chu, Tim ban, Nhom, Dat phong, Goi y & Lich, Chat)
         var linkMatcher = Pattern.compile("<a\\s[^>]*href=\"[^\"]*\"[^>]*>", Pattern.DOTALL).matcher(desktopMenuContent);
         int linkCount = 0;
         while (linkMatcher.find()) linkCount++;
-        assertThat(linkCount).isEqualTo(5);
+        assertThat(linkCount).isEqualTo(6);
 
         // 3. /notifications nam o nut chuong (trich ca the mo chua navbar__bell-btn)
         var bellMatcher = Pattern.compile("<a\\s[^>]*class=\"[^\"]*\\bnavbar__bell-btn\\b[^\"]*\"[^>]*>", Pattern.DOTALL).matcher(content);

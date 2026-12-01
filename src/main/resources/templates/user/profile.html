@@ -105,8 +105,9 @@
 
         <!-- Giao dien day du danh cho Sinh vien -->
         <div th:unless="${currentRole == 'MANAGER' or currentRole == 'ADMIN'}" class="profile-grid">
-            <!-- Thong tin ca nhan & hoc tap -->
-            <section class="card profile-section">
+            <!-- Cot trai: Thong tin co ban & Gio ranh theo tuan -->
+            <div class="profile-stack">
+                <section class="card profile-section">
                 <div class="profile-section__head">
                     <h2 class="profile-section__title">Thông tin cơ bản</h2>
                     <span class="badge badge--primary" th:text="${profile.email}"></span>
@@ -119,10 +120,27 @@
                         <p class="form-field__error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
                     </div>
 
-                    <div class="form-field">
-                        <label class="form-field__label" for="className">Lớp</label>
-                        <input class="form-field__input" type="text" id="className" th:field="*{className}" placeholder="Ví dụ: D22CQCN01" maxlength="50">
-                        <p class="form-field__error" th:if="${#fields.hasErrors('className')}" th:errors="*{className}"></p>
+                    <div class="profile-class-row">
+                        <div class="form-field">
+                            <label class="form-field__label" for="profileCohort">Khóa</label>
+                            <select class="form-field__input" id="profileCohort">
+                                <option value="">-- Khóa --</option>
+                                <option value="45">45</option>
+                                <option value="46">46</option>
+                                <option value="47">47</option>
+                                <option value="48">48</option>
+                                <option value="49">49</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label class="form-field__label" for="profileClassSelect">Lớp</label>
+                            <select class="form-field__input" id="profileClassSelect">
+                                <option value="">-- Chọn lớp --</option>
+                            </select>
+                        </div>
+                        <input type="hidden" id="className" th:field="*{className}">
+                        <p class="form-field__error" style="grid-column: 1 / -1;"
+                           th:if="${#fields.hasErrors('className')}" th:errors="*{className}"></p>
                     </div>
                 </div>
 
@@ -164,35 +182,6 @@
                               placeholder="Phong cách học, thời gian ưa thích hoặc lưu ý khi học nhóm..."></textarea>
                     <p class="form-field__error" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></p>
                 </div>
-            </section>
-
-            <!-- Mon hoc & Gio ranh -->
-            <div class="profile-stack">
-                <section class="card profile-section">
-                    <div class="profile-section__head">
-                        <h2 class="profile-section__title">Môn đang học</h2>
-                        <button type="button" class="btn btn--secondary btn--sm" id="addSubjectBtn">+ Thêm môn</button>
-                    </div>
-
-                    <div id="subjectsContainer" class="repeater-list">
-                        <div class="repeater-row repeater-row--subject" th:each="sub, iter : *{subjects}">
-                            <input class="form-field__input profile-subject-code" type="text"
-                                   th:name="|subjects[${iter.index}].subjectCode|"
-                                   th:value="${sub.subjectCode}"
-                                   list="profileSubjectSuggestions"
-                                   placeholder="Mã môn (VD: INT1434)" maxlength="30">
-                            <input class="form-field__input profile-subject-name" type="text"
-                                   th:name="|subjects[${iter.index}].subjectName|"
-                                   th:value="${sub.subjectName}"
-                                   placeholder="Tên môn học" maxlength="120">
-                            <button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa môn">Xóa</button>
-                        </div>
-                    </div>
-                    <datalist id="profileSubjectSuggestions" th:if="${facultySubjects != null and !facultySubjects.isEmpty()}">
-                        <option th:each="cs : ${facultySubjects}" th:value="${cs.subjectCode}" th:text="${cs.subjectName}"
-                                th:attr="data-name=${cs.subjectName}"></option>
-                    </datalist>
-                    <p class="form-hint">Ví dụ: INT1434 - Phát triển phần mềm hướng đối tượng.</p>
                 </section>
 
                 <section class="card profile-section">
@@ -202,29 +191,124 @@
                     </div>
 
                     <div id="slotsContainer" class="repeater-list">
-                        <div class="repeater-row repeater-row--slot" th:each="slot, iter : *{availabilitySlots}">
+                        <div class="repeater-row repeater-row--slot" th:each="slot, iter : *{availabilitySlots}"
+                             th:with="slotKey=${slot.startTime != null and slot.endTime != null ? #temporals.format(slot.startTime, 'HH:mm') + '-' + #temporals.format(slot.endTime, 'HH:mm') : ''}">
                             <select class="form-field__input" th:name="|availabilitySlots[${iter.index}].dayOfWeek|">
                                 <option th:each="day : ${daysOfWeek}" th:value="${day.key}" th:text="${day.value}"
                                         th:selected="${slot.dayOfWeek == day.key}"></option>
                             </select>
-                            <input class="form-field__input" type="time"
+                            <select class="form-field__input profile-slot-shift" aria-label="Ca học">
+                                <option value="">-- Chọn ca học --</option>
+                                <optgroup label="Buổi sáng">
+                                    <option value="07:00-09:00" th:selected="${slotKey == '07:00-09:00'}">07:00 - 09:00</option>
+                                    <option value="09:00-10:40" th:selected="${slotKey == '09:00-10:40'}">09:00 - 10:40</option>
+                                    <option value="09:00-11:30" th:selected="${slotKey == '09:00-11:30'}">09:00 - 11:30</option>
+                                </optgroup>
+                                <optgroup label="Buổi chiều">
+                                    <option value="13:00-14:45" th:selected="${slotKey == '13:00-14:45'}">13:00 - 14:45</option>
+                                    <option value="15:00-16:45" th:selected="${slotKey == '15:00-16:45'}">15:00 - 16:45</option>
+                                    <option value="15:00-17:30" th:selected="${slotKey == '15:00-17:30'}">15:00 - 17:30</option>
+                                </optgroup>
+                                <option th:if="${slotKey != '' and slotKey != '07:00-09:00' and slotKey != '09:00-10:40' and slotKey != '09:00-11:30' and slotKey != '13:00-14:45' and slotKey != '15:00-16:45' and slotKey != '15:00-17:30'}"
+                                        th:value="${slotKey}"
+                                        th:text="${#temporals.format(slot.startTime, 'HH:mm') + ' - ' + #temporals.format(slot.endTime, 'HH:mm')}"
+                                        selected></option>
+                            </select>
+                            <input type="hidden" class="profile-slot-start"
                                    th:name="|availabilitySlots[${iter.index}].startTime|"
-                                   th:value="${slot.startTime}">
-                            <input class="form-field__input" type="time"
+                                   th:value="${slot.startTime != null ? #temporals.format(slot.startTime, 'HH:mm') : ''}">
+                            <input type="hidden" class="profile-slot-end"
                                    th:name="|availabilitySlots[${iter.index}].endTime|"
-                                   th:value="${slot.endTime}">
+                                   th:value="${slot.endTime != null ? #temporals.format(slot.endTime, 'HH:mm') : ''}">
                             <button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa khung giờ">Xóa</button>
                         </div>
                     </div>
-                    <p class="form-hint">Chọn các khung giờ bạn thường rảnh để tính giờ rảnh chung khi ghép nhóm.</p>
+                    <p class="form-hint">Chọn thứ và ca học bạn thường rảnh để tính giờ rảnh chung khi ghép nhóm.</p>
                 </section>
             </div>
+
+            <!-- Cot phai: Mon dang hoc -->
+            <section class="card profile-section">
+                <div class="profile-section__head">
+                    <h2 class="profile-section__title">Môn đang học</h2>
+                    <button type="button" class="btn btn--secondary btn--sm" id="addSubjectBtn">+ Thêm môn</button>
+                </div>
+
+                <div id="subjectsContainer" class="repeater-list">
+                    <div class="repeater-row repeater-row--subject" th:each="sub, iter : *{subjects}">
+                        <input class="form-field__input profile-subject-code" type="text"
+                               th:name="|subjects[${iter.index}].subjectCode|"
+                               th:value="${sub.subjectCode}"
+                               list="profileSubjectSuggestions"
+                               placeholder="Mã môn (VD: INT1434)" maxlength="30">
+                        <input class="form-field__input profile-subject-name" type="text"
+                               th:name="|subjects[${iter.index}].subjectName|"
+                               th:value="${sub.subjectName}"
+                               placeholder="Tên môn học" maxlength="120">
+                        <button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa môn">Xóa</button>
+                    </div>
+                </div>
+                <datalist id="profileSubjectSuggestions" th:if="${facultySubjects != null and !facultySubjects.isEmpty()}">
+                    <option th:each="cs : ${facultySubjects}" th:value="${cs.subjectCode}" th:text="${cs.subjectName}"
+                            th:attr="data-name=${cs.subjectName}"></option>
+                </datalist>
+                <p class="form-hint">Ví dụ: INT1434 - Phát triển phần mềm hướng đối tượng.</p>
+            </section>
         </div>
     </form>
 
     <script>
         (function () {
             "use strict";
+            var cohortSelect = document.getElementById("profileCohort");
+            var classSelect = document.getElementById("profileClassSelect");
+            var classNameInput = document.getElementById("className");
+            if (cohortSelect && classSelect && classNameInput) {
+                var classLetters = ["A", "B", "C", "D", "E", "F"];
+                function renderClassOptions(cohort, selectedValue) {
+                    classSelect.innerHTML = '<option value="">-- Chọn lớp --</option>';
+                    if (cohort) {
+                        classLetters.forEach(function (letter) {
+                            var val = cohort + letter;
+                            var opt = document.createElement("option");
+                            opt.value = val;
+                            opt.textContent = val;
+                            if (selectedValue && selectedValue.toUpperCase() === val) {
+                                opt.selected = true;
+                            }
+                            classSelect.appendChild(opt);
+                        });
+                    }
+                    if (selectedValue && !classSelect.value) {
+                        var legacyOpt = document.createElement("option");
+                        legacyOpt.value = selectedValue;
+                        legacyOpt.textContent = selectedValue;
+                        legacyOpt.selected = true;
+                        classSelect.appendChild(legacyOpt);
+                    }
+                }
+
+                var initialClass = (classNameInput.value || "").trim();
+                var matched = initialClass.match(/(45|46|47|48|49)([A-F])/i);
+                if (matched) {
+                    cohortSelect.value = matched[1];
+                    var normalizedClass = matched[1] + matched[2].toUpperCase();
+                    renderClassOptions(matched[1], normalizedClass);
+                    classNameInput.value = normalizedClass;
+                } else {
+                    renderClassOptions("", initialClass);
+                }
+
+                cohortSelect.addEventListener("change", function () {
+                    renderClassOptions(cohortSelect.value, "");
+                    classNameInput.value = "";
+                });
+
+                classSelect.addEventListener("change", function () {
+                    classNameInput.value = classSelect.value;
+                });
+            }
+
             var subjectsContainer = document.getElementById("subjectsContainer");
             var slotsContainer = document.getElementById("slotsContainer");
             var addSubjectBtn = document.getElementById("addSubjectBtn");
@@ -234,7 +318,7 @@
                 var rows = container.querySelectorAll(".repeater-row");
                 rows.forEach(function (row, idx) {
                     fields.forEach(function (field, fIdx) {
-                        var input = row.querySelectorAll("input, select")[fIdx];
+                        var input = row.querySelectorAll("input[name], select[name]")[fIdx];
                         if (input) {
                             input.name = prefix + "[" + idx + "]." + field;
                         }
@@ -290,6 +374,17 @@
 
             if (addSlotBtn && slotsContainer) {
                 bindRemove(slotsContainer, "availabilitySlots", ["dayOfWeek", "startTime", "endTime"]);
+                slotsContainer.addEventListener("change", function (e) {
+                    var shiftSelect = e.target.closest(".profile-slot-shift");
+                    if (!shiftSelect) return;
+                    var row = shiftSelect.closest(".repeater-row");
+                    if (!row) return;
+                    var startInput = row.querySelector(".profile-slot-start");
+                    var endInput = row.querySelector(".profile-slot-end");
+                    var parts = shiftSelect.value ? shiftSelect.value.split("-") : [];
+                    if (startInput) startInput.value = parts[0] || "";
+                    if (endInput) endInput.value = parts[1] || "";
+                });
                 addSlotBtn.addEventListener("click", function () {
                     var idx = slotsContainer.querySelectorAll(".repeater-row").length;
                     var row = document.createElement("div");
@@ -304,8 +399,21 @@
                         '<option value="6">Thứ 7</option>' +
                         '<option value="7">Chủ nhật</option>' +
                         '</select>' +
-                        '<input class="form-field__input" type="time" name="availabilitySlots[' + idx + '].startTime" value="08:00">' +
-                        '<input class="form-field__input" type="time" name="availabilitySlots[' + idx + '].endTime" value="10:00">' +
+                        '<select class="form-field__input profile-slot-shift" aria-label="Ca học">' +
+                        '<option value="">-- Chọn ca học --</option>' +
+                        '<optgroup label="Buổi sáng">' +
+                        '<option value="07:00-09:00" selected>07:00 - 09:00</option>' +
+                        '<option value="09:00-10:40">09:00 - 10:40</option>' +
+                        '<option value="09:00-11:30">09:00 - 11:30</option>' +
+                        '</optgroup>' +
+                        '<optgroup label="Buổi chiều">' +
+                        '<option value="13:00-14:45">13:00 - 14:45</option>' +
+                        '<option value="15:00-16:45">15:00 - 16:45</option>' +
+                        '<option value="15:00-17:30">15:00 - 17:30</option>' +
+                        '</optgroup>' +
+                        '</select>' +
+                        '<input type="hidden" class="profile-slot-start" name="availabilitySlots[' + idx + '].startTime" value="07:00">' +
+                        '<input type="hidden" class="profile-slot-end" name="availabilitySlots[' + idx + '].endTime" value="09:00">' +
                         '<button type="button" class="btn btn--secondary btn--sm btn-remove-row" aria-label="Xóa khung giờ">Xóa</button>';
                     slotsContainer.appendChild(row);
                 });

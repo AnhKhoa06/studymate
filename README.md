@@ -45,19 +45,16 @@ Trong mỗi nhóm học tập có phân biệt thêm **trưởng nhóm** (mời/
 
 ## Tính năng chính
 
-### Mức bắt buộc
-- **Tài khoản & Hồ sơ**: Đăng ký, đăng nhập, quên/đặt lại mật khẩu, khóa tạm thời khi đăng nhập sai nhiều lần; hồ sơ học tập (khoa, lớp, môn đang học, mục tiêu, giờ rảnh).
-- **Tìm bạn & Match Score**: Tính điểm phù hợp (0–100) kèm giải thích chi tiết từng tiêu chí.
-- **Nhóm học tập**: Tạo nhóm, gửi/nhận lời mời, tìm giờ rảnh chung của cả nhóm.
-- **Phòng & Đặt phòng**: Quản lý phòng học, kiểm tra lịch trống, đặt/hủy phòng, chống đặt trùng đồng thời, duyệt yêu cầu đặt phòng.
-- **Gợi ý phòng**: Gợi ý phòng dựa trên sức chứa, thiết bị và khung giờ rảnh chung của nhóm.
-- **Chat nhóm & Thông báo realtime**: Nhắn tin nhóm, thông báo lời mời và kết quả duyệt phòng qua WebSocket.
+### Đã triển khai
+- **Tài khoản & Hồ sơ (`user`)**: Đăng ký, đăng nhập, quên/đặt lại mật khẩu, khóa tạm thời khi đăng nhập sai nhiều lần; hồ sơ học tập (khoa/ngành, khóa & lớp, môn đang học gợi ý theo danh mục học phần, ca học rảnh theo tuần); trang quản trị tài khoản, danh mục học phần và nhật ký hệ thống (`ADMIN`).
+- **Nhóm học tập (`group`)**: Tạo nhóm, gửi/nhận lời mời tham gia nhóm, quản lý thành viên, tính giờ rảnh chung của cả nhóm.
+- **Phòng & Đặt phòng (`room`)**: Quản lý phòng học, đặt/hủy phòng theo ca học, chống đặt trùng đồng thời (`@Version`), duyệt/từ chối yêu cầu đặt phòng, tạm khóa phòng theo khung giờ và nhập lịch học cố định (`MANAGER`).
+- **Gợi ý & Thống kê (`insight`)**: Gợi ý phòng dựa trên sức chứa, thiết bị và khung giờ rảnh chung; lịch học tuần cá nhân; nhắc lịch qua email; dashboard thống kê mật độ sử dụng phòng (`MANAGER`).
+- **Chat nhóm & Thông báo realtime (`chat`)**: Nhắn tin nhóm qua WebSocket (hỗ trợ gửi ảnh, trả lời tin nhắn, thả cảm xúc), thông báo lời mời và kết quả duyệt phòng kèm dấu chấm chưa đọc.
+- **Trợ lý AI (LLM)**: Hỏi đáp kế hoạch học tập và tóm tắt thảo luận nhóm thành checklist (tích hợp Gemini API, có cơ chế dự phòng và giới hạn tần suất).
 
-### Mức nâng cao
-- **Check-in QR & Điểm uy tín**: Check-in bằng mã QR, tự động hủy đặt phòng sau 15 phút nếu vắng mặt và trừ điểm uy tín.
-- **Trợ lý AI (LLM)**: Gợi ý học tập, giải thích độ phù hợp, tóm tắt thảo luận nhóm (có cơ chế dự phòng và giới hạn tần suất).
-- **Nhắc lịch**: Nhắc buổi học và lịch đặt phòng qua email, hiển thị lịch tuần.
-- **Dashboard thống kê**: Tỷ lệ lấp đầy phòng, giờ cao điểm, phòng bị bỏ trống dành cho `MANAGER`.
+### Đang phát triển
+- **Tìm bạn & Match Score (`matching`)**: Tính điểm phù hợp (0–100) kèm giải thích chi tiết từng tiêu chí *(chưa triển khai)*.
 
 ---
 

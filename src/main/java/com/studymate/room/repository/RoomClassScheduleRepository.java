@@ -27,6 +27,16 @@ public interface RoomClassScheduleRepository extends JpaRepository<RoomClassSche
     @Query("""
             SELECT s FROM RoomClassSchedule s JOIN FETCH s.room
             WHERE s.room.id IN :roomIds
+              AND s.startDate <= :toDate
+              AND s.endDate >= :fromDate
+            """)
+    List<RoomClassSchedule> findForRoomsInRange(@Param("roomIds") Collection<Long> roomIds,
+                                                @Param("fromDate") LocalDate fromDate,
+                                                @Param("toDate") LocalDate toDate);
+
+    @Query("""
+            SELECT s FROM RoomClassSchedule s JOIN FETCH s.room
+            WHERE s.room.id IN :roomIds
               AND s.dayOfWeek = :dayOfWeek
               AND s.startDate <= :date
               AND s.endDate >= :date

@@ -93,8 +93,24 @@ public class ReminderQueryRepository {
             Long userId,
             LocalDateTime weekStart,
             LocalDateTime weekEndExclusive) {
-        return jdbcTemplate.query(
-                """
+        return findWeeklyBookingsByStatuses(
+                userId, weekStart, weekEndExclusive, "'PENDING', 'APPROVED', 'COMPLETED'");
+    }
+
+    public List<WeeklyScheduleItemDto> findAllWeeklyBookingsForUser(
+            Long userId,
+            LocalDateTime weekStart,
+            LocalDateTime weekEndExclusive) {
+        return findWeeklyBookingsByStatuses(
+                userId, weekStart, weekEndExclusive, "'PENDING', 'APPROVED', 'COMPLETED', 'CANCELLED', 'REJECTED'");
+    }
+
+    private List<WeeklyScheduleItemDto> findWeeklyBookingsByStatuses(
+            Long userId,
+            LocalDateTime weekStart,
+            LocalDateTime weekEndExclusive,
+            String statusInClause) {
+        String sql = """
                 SELECT
                     b.id AS booking_id,
                     r.id AS room_id,
@@ -114,9 +130,12 @@ public class ReminderQueryRepository {
                 WHERE gm.user_id = ?
                   AND b.start_time < ?
                   AND b.end_time > ?
-                  AND b.status IN ('PENDING', 'APPROVED', 'COMPLETED')
+                  AND b.status IN (""" + statusInClause + """
+                )
                 ORDER BY b.start_time ASC, b.id ASC
-                """,
+                """;
+        return jdbcTemplate.query(
+                sql,
                 (rs, rowNum) -> new WeeklyScheduleItemDto(
                         rs.getLong("booking_id"),
                         rs.getLong("room_id"),

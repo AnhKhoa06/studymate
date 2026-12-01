@@ -80,43 +80,59 @@
 
           <div class="form-row-2">
             <div class="form-field">
-              <label class="form-field__label" for="blockStart"
-                >Bắt đầu <span class="required">*</span></label
+              <label class="form-field__label" for="blockDate"
+                >Ngày học <span class="required">*</span></label
               >
               <input
                 class="form-field__input"
-                type="datetime-local"
-                id="blockStart"
-                name="startTime"
-                th:value="${blockForm.startTime != null ? #temporals.format(blockForm.startTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                type="date"
+                id="blockDate"
                 required
               />
-              <p
-                class="form-field__error"
-                th:if="${#fields.hasErrors('startTime')}"
-                th:errors="*{startTime}"
-              ></p>
             </div>
 
             <div class="form-field">
-              <label class="form-field__label" for="blockEnd"
-                >Kết thúc <span class="required">*</span></label
+              <label class="form-field__label" for="blockSlot"
+                >Ca học <span class="required">*</span></label
               >
-              <input
-                class="form-field__input"
-                type="datetime-local"
-                id="blockEnd"
-                name="endTime"
-                th:value="${blockForm.endTime != null ? #temporals.format(blockForm.endTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
-                required
-              />
-              <p
-                class="form-field__error"
-                th:if="${#fields.hasErrors('endTime')}"
-                th:errors="*{endTime}"
-              ></p>
+              <select class="form-field__input" id="blockSlot" required>
+                <option value="">-- Chọn ca học --</option>
+                <optgroup label="Buổi sáng">
+                  <option value="07:00-09:00">07:00 - 09:00</option>
+                  <option value="09:00-10:40">09:00 - 10:40</option>
+                  <option value="09:00-11:30">09:00 - 11:30</option>
+                </optgroup>
+                <optgroup label="Buổi chiều">
+                  <option value="13:00-14:45">13:00 - 14:45</option>
+                  <option value="15:00-16:45">15:00 - 16:45</option>
+                  <option value="15:00-17:30">15:00 - 17:30</option>
+                </optgroup>
+              </select>
             </div>
           </div>
+
+          <input
+            type="hidden"
+            id="blockStartTime"
+            name="startTime"
+            th:value="${blockForm.startTime != null ? #temporals.format(blockForm.startTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+          />
+          <input
+            type="hidden"
+            id="blockEndTime"
+            name="endTime"
+            th:value="${blockForm.endTime != null ? #temporals.format(blockForm.endTime, 'yyyy-MM-dd''T''HH:mm') : ''}"
+          />
+          <p
+            class="form-field__error"
+            th:if="${#fields.hasErrors('startTime')}"
+            th:errors="*{startTime}"
+          ></p>
+          <p
+            class="form-field__error"
+            th:if="${#fields.hasErrors('endTime')}"
+            th:errors="*{endTime}"
+          ></p>
 
           <div class="modal-card__actions">
             <button type="submit" class="btn btn--primary">Khóa phòng</button>
@@ -198,6 +214,43 @@
           >
         </div>
       </div>
+      <script>
+        (function () {
+          var dateInput = document.getElementById("blockDate");
+          var slot = document.getElementById("blockSlot");
+          var startHidden = document.getElementById("blockStartTime");
+          var endHidden = document.getElementById("blockEndTime");
+          if (!dateInput || !slot || !startHidden || !endHidden) return;
+
+          function syncHidden() {
+            if (dateInput.value && slot.value) {
+              var parts = slot.value.split("-");
+              startHidden.value = dateInput.value + "T" + parts[0];
+              endHidden.value = dateInput.value + "T" + parts[1];
+            } else {
+              startHidden.value = "";
+              endHidden.value = "";
+            }
+          }
+
+          var s = startHidden.value;
+          var e = endHidden.value;
+          if (s && s.length >= 16) {
+            dateInput.value = s.substring(0, 10);
+            if (e && e.length >= 16) {
+              slot.value = s.substring(11, 16) + "-" + e.substring(11, 16);
+            }
+          }
+          syncHidden();
+
+          dateInput.addEventListener("change", syncHidden);
+          slot.addEventListener("change", syncHidden);
+          var form = dateInput.closest("form");
+          if (form) {
+            form.addEventListener("submit", syncHidden);
+          }
+        })();
+      </script>
     </div>
   </body>
 </html>

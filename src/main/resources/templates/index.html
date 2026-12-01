@@ -10,45 +10,186 @@
       <th:block th:if="${currentRole == 'STUDENT' or currentRole == null}">
         <!-- Banner chao sinh vien -->
         <div class="home-hero">
-          <span class="home-hero__greeting">XIN CHÀO</span>
-          <div class="home-hero__header">
-            <h1
-              class="home-hero__title"
-              th:text="${fullName != null ? fullName : 'Sinh viên'}"
-            >
-              Sinh viên
-            </h1>
-            <span class="badge badge--surface">Sinh viên</span>
+          <div class="home-hero__main">
+            <span class="home-hero__greeting">XIN CHÀO</span>
+            <div class="home-hero__header">
+              <h1
+                class="home-hero__title"
+                th:text="${fullName != null ? fullName : 'Sinh viên'}"
+              >
+                Sinh viên
+              </h1>
+              <span class="badge badge--surface">Sinh viên</span>
+            </div>
+            <p class="home-hero__tagline">
+              Tìm bạn học, lập nhóm và giữ phòng học trong một nơi.
+            </p>
+            <div class="home-hero__actions">
+              <a th:href="@{/matching}" class="btn btn--hero-primary">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#icon-magnifying-glass" />
+                </svg>
+                <span>Tìm bạn học</span>
+              </a>
+              <a th:href="@{/bookings}" class="btn btn--hero-secondary">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#icon-calendar-blank" />
+                </svg>
+                <span>Đặt phòng</span>
+              </a>
+              <button
+                type="button"
+                id="assistantToggleBtn"
+                class="btn btn--hero-secondary"
+                aria-expanded="false"
+                aria-controls="assistantWidget"
+              >
+                <svg class="icon" aria-hidden="true">
+                  <use href="#icon-sparkles" />
+                </svg>
+                <span>Trợ lý AI</span>
+              </button>
+            </div>
           </div>
-          <p class="home-hero__tagline">
-            Tìm bạn học, lập nhóm và giữ phòng học trong một nơi.
-          </p>
-          <div class="home-hero__actions">
-            <a th:href="@{/matching}" class="btn btn--hero-primary">
-              <svg class="icon" aria-hidden="true">
-                <use href="#icon-magnifying-glass" />
-              </svg>
-              <span>Tìm bạn học</span>
-            </a>
-            <a th:href="@{/bookings}" class="btn btn--hero-secondary">
-              <svg class="icon" aria-hidden="true">
-                <use href="#icon-calendar-blank" />
-              </svg>
-              <span>Đặt phòng</span>
-            </a>
-            <button
-              type="button"
-              id="assistantToggleBtn"
-              class="btn btn--hero-secondary"
-              aria-expanded="false"
-              aria-controls="assistantWidget"
-            >
-              <svg class="icon" aria-hidden="true">
-                <use href="#icon-sparkles" />
-              </svg>
-              <span>Trợ lý AI</span>
-            </button>
-          </div>
+
+          <!-- TKB mini lich hoc tuan (T2 - CN) -->
+          <aside
+            class="home-hero__mini-tkb"
+            aria-label="Thời khóa biểu tuần này"
+            th:if="${miniWeeklySchedule != null}"
+          >
+            <div class="mini-tkb__head">
+              <div>
+                <h2
+                  class="mini-tkb__title"
+                  th:text="${miniScheduleTitle != null ? miniScheduleTitle : 'Lịch tuần này'}"
+                >
+                  Lịch tuần này
+                </h2>
+                <p
+                  class="mini-tkb__range"
+                  th:text="|${#temporals.format(miniWeeklySchedule.weekStart(), 'dd/MM')} - ${#temporals.format(miniWeeklySchedule.weekEnd(), 'dd/MM/yyyy')}|"
+                ></p>
+              </div>
+              <div class="mini-tkb__actions">
+                <a
+                  th:href="@{/(week=${miniWeeklySchedule.previousWeekStart()})}"
+                  class="mini-tkb__nav-btn"
+                  aria-label="Tuần trước"
+                  title="Tuần trước"
+                >
+                  <svg
+                    class="icon icon--xs"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                </a>
+                <a
+                  th:href="@{/(week=${miniWeeklySchedule.nextWeekStart()})}"
+                  class="mini-tkb__nav-btn"
+                  aria-label="Tuần sau"
+                  title="Tuần sau"
+                >
+                  <svg
+                    class="icon icon--xs"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </a>
+                <a
+                  th:href="@{/insight(week=${miniWeeklySchedule.weekStart()})}"
+                  class="mini-tkb__more"
+                  >Chi tiết</a
+                >
+              </div>
+            </div>
+
+            <div class="mini-tkb__grid">
+              <div
+                class="mini-tkb__day"
+                th:each="day : ${miniWeeklySchedule.days()}"
+                th:classappend="${day.today()} ? ' mini-tkb__day--selected' : ''"
+                tabindex="0"
+                role="button"
+              >
+                <div class="mini-tkb__day-head">
+                  <span class="mini-tkb__day-name" th:text="${day.dayLabel()}"
+                    >Thứ Hai</span
+                  >
+                  <span
+                    class="mini-tkb__day-date"
+                    th:text="${#temporals.format(day.date(), 'dd/MM')}"
+                    >01/12</span
+                  >
+                </div>
+
+                <div
+                  class="mini-tkb__day-body"
+                  th:if="${!#lists.isEmpty(day.items())}"
+                >
+                  <div class="mini-tkb__slot" th:each="item : ${day.items()}">
+                    <div class="mini-tkb__slot-top">
+                      <span
+                        class="mini-tkb__time"
+                        th:text="|${#temporals.format(item.startTime(), 'HH:mm')}-${#temporals.format(item.endTime(), 'HH:mm')}|"
+                      ></span>
+                      <span
+                        class="mini-tkb__status"
+                        th:classappend="| mini-tkb__status--${item.status() != null ? #strings.toLowerCase(item.status()) : 'pending'}|"
+                        th:text="${item.statusDisplayName()}"
+                      ></span>
+                    </div>
+                    <div
+                      class="mini-tkb__room"
+                      th:text="|${item.roomCode()} (${item.building()})|"
+                    ></div>
+                  </div>
+                </div>
+
+                <div
+                  class="mini-tkb__day-empty"
+                  th:if="${#lists.isEmpty(day.items())}"
+                >
+                  Trống
+                </div>
+              </div>
+            </div>
+            <script>
+              (function () {
+                var days = document.querySelectorAll(".mini-tkb__day");
+                if (!days.length) return;
+                days.forEach(function (day) {
+                  function selectDay() {
+                    days.forEach(function (d) {
+                      d.classList.remove("mini-tkb__day--selected");
+                    });
+                    day.classList.add("mini-tkb__day--selected");
+                  }
+                  day.addEventListener("click", selectDay);
+                  day.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      selectDay();
+                    }
+                  });
+                });
+              })();
+            </script>
+          </aside>
         </div>
 
         <!-- Hanh trinh hoc nhom dang the phieu (ticket) -->
@@ -102,7 +243,7 @@
             </a>
 
             <!-- 3. Chot gio ranh chung -->
-            <a th:href="@{/groups}" class="ticket journey-card">
+            <a th:href="@{/chat}" class="ticket journey-card">
               <div class="ticket__body journey-card__body">
                 <div class="journey-card__icon-box">
                   <svg class="icon" aria-hidden="true">
@@ -152,8 +293,40 @@
         <!-- Hang 2 cot: Lich sap toi & Thong bao gan day -->
         <div class="home-dual-grid">
           <div class="card empty-card">
-            <h3 class="empty-card__heading">Lịch sắp tới</h3>
-            <div class="empty-state">
+            <div class="home-card__head">
+              <h3 class="empty-card__heading">Lịch sắp tới</h3>
+              <a th:href="@{/insight}" class="home-card__link">Xem lịch tuần</a>
+            </div>
+            <div
+              class="home-list"
+              th:if="${upcomingBookings != null and !#lists.isEmpty(upcomingBookings)}"
+            >
+              <a
+                th:each="b : ${upcomingBookings}"
+                th:href="@{/bookings}"
+                class="home-list__item"
+              >
+                <div class="home-list__main">
+                  <span
+                    class="home-list__title"
+                    th:text="|Phòng ${b.roomCode()} (${b.roomBuilding()}) · ${b.groupName()}|"
+                  ></span>
+                  <span
+                    class="home-list__meta"
+                    th:text="|${#temporals.format(b.startTime(), 'dd/MM/yyyy')} · ${#temporals.format(b.startTime(), 'HH:mm')} - ${#temporals.format(b.endTime(), 'HH:mm')}|"
+                  ></span>
+                </div>
+                <span
+                  class="status-pill"
+                  th:classappend="${b.status().name() == 'APPROVED'} ? ' status-pill--active' : ''"
+                  th:text="${b.status().displayName}"
+                ></span>
+              </a>
+            </div>
+            <div
+              class="empty-state"
+              th:if="${upcomingBookings == null or #lists.isEmpty(upcomingBookings)}"
+            >
               <svg class="icon empty-state__icon" aria-hidden="true">
                 <use href="#icon-calendar-blank" />
               </svg>
@@ -161,13 +334,47 @@
               <p class="empty-state__desc">
                 Lịch họp nhóm và phòng học đã đặt sẽ xuất hiện tại đây.
               </p>
-              <!-- dữ liệu do module Nhóm và Phòng cung cấp sau -->
             </div>
           </div>
 
           <div class="card empty-card">
-            <h3 class="empty-card__heading">Thông báo gần đây</h3>
-            <div class="empty-state">
+            <div class="home-card__head">
+              <h3 class="empty-card__heading">Thông báo gần đây</h3>
+              <a th:href="@{/notifications}" class="home-card__link"
+                >Xem tất cả</a
+              >
+            </div>
+            <div
+              class="home-list"
+              th:if="${recentNotifications != null and !#lists.isEmpty(recentNotifications)}"
+            >
+              <a
+                th:each="n : ${recentNotifications}"
+                th:href="${n.link() != null ? n.link() : '/notifications'}"
+                class="home-list__item"
+              >
+                <div class="home-list__main">
+                  <span class="home-list__title" th:text="${n.title()}"></span>
+                  <span class="home-list__meta" th:text="${n.body()}"></span>
+                </div>
+                <div class="home-list__side">
+                  <span
+                    th:if="${!n.read()}"
+                    class="home-list__unread-dot"
+                    title="Thông báo chưa đọc"
+                    aria-label="Thông báo chưa đọc"
+                  ></span>
+                  <span
+                    class="home-list__time"
+                    th:text="${#temporals.format(n.createdAt(), 'dd/MM HH:mm')}"
+                  ></span>
+                </div>
+              </a>
+            </div>
+            <div
+              class="empty-state"
+              th:if="${recentNotifications == null or #lists.isEmpty(recentNotifications)}"
+            >
               <svg class="icon empty-state__icon" aria-hidden="true">
                 <use href="#icon-bell" />
               </svg>
@@ -175,7 +382,6 @@
               <p class="empty-state__desc">
                 Lời mời vào nhóm và trạng thái đặt phòng sẽ hiển thị ở đây.
               </p>
-              <!-- dữ liệu do module Nhóm và Phòng cung cấp sau -->
             </div>
           </div>
         </div>
@@ -274,6 +480,54 @@
                 </div>
               </a>
               <a
+                th:href="@{/manager/room-blocks}"
+                class="journey-card journey-card--staff"
+              >
+                <div class="journey-card__icon-box">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-lock" />
+                  </svg>
+                </div>
+                <div class="journey-card__body">
+                  <h3 class="journey-card__title">Khóa phòng</h3>
+                  <p class="journey-card__desc">
+                    Tạm khóa phòng theo khung giờ bảo trì hoặc sự kiện riêng
+                  </p>
+                </div>
+                <div class="journey-card__footer">
+                  <span class="journey-card__action">
+                    <span>Truy cập</span>
+                    <svg class="icon icon--xs" aria-hidden="true">
+                      <use href="#icon-caret-right" />
+                    </svg>
+                  </span>
+                </div>
+              </a>
+              <a
+                th:href="@{/manager/room-schedules}"
+                class="journey-card journey-card--staff"
+              >
+                <div class="journey-card__icon-box">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-calendar" />
+                  </svg>
+                </div>
+                <div class="journey-card__body">
+                  <h3 class="journey-card__title">Lịch học</h3>
+                  <p class="journey-card__desc">
+                    Nhập và quản lý lịch học cố định tại các phòng học
+                  </p>
+                </div>
+                <div class="journey-card__footer">
+                  <span class="journey-card__action">
+                    <span>Truy cập</span>
+                    <svg class="icon icon--xs" aria-hidden="true">
+                      <use href="#icon-caret-right" />
+                    </svg>
+                  </span>
+                </div>
+              </a>
+              <a
                 th:href="@{/manager/dashboard}"
                 class="journey-card journey-card--staff"
               >
@@ -313,6 +567,54 @@
                   <h3 class="journey-card__title">Quản lý tài khoản</h3>
                   <p class="journey-card__desc">
                     Phân quyền, kích hoạt và quản lý người dùng hệ thống
+                  </p>
+                </div>
+                <div class="journey-card__footer">
+                  <span class="journey-card__action">
+                    <span>Truy cập</span>
+                    <svg class="icon icon--xs" aria-hidden="true">
+                      <use href="#icon-caret-right" />
+                    </svg>
+                  </span>
+                </div>
+              </a>
+              <a
+                th:href="@{/admin/catalog}"
+                class="journey-card journey-card--staff"
+              >
+                <div class="journey-card__icon-box">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-list" />
+                  </svg>
+                </div>
+                <div class="journey-card__body">
+                  <h3 class="journey-card__title">Danh mục học phần</h3>
+                  <p class="journey-card__desc">
+                    Quản lý danh sách khoa, ngành và các học phần đào tạo
+                  </p>
+                </div>
+                <div class="journey-card__footer">
+                  <span class="journey-card__action">
+                    <span>Truy cập</span>
+                    <svg class="icon icon--xs" aria-hidden="true">
+                      <use href="#icon-caret-right" />
+                    </svg>
+                  </span>
+                </div>
+              </a>
+              <a
+                th:href="@{/admin/logs}"
+                class="journey-card journey-card--staff"
+              >
+                <div class="journey-card__icon-box">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-clock" />
+                  </svg>
+                </div>
+                <div class="journey-card__body">
+                  <h3 class="journey-card__title">Nhật ký</h3>
+                  <p class="journey-card__desc">
+                    Theo dõi lịch sử thao tác và sự kiện vận hành hệ thống
                   </p>
                 </div>
                 <div class="journey-card__footer">
@@ -380,11 +682,7 @@
                 </svg>
               </span>
               <div class="assistant-msg__bubble assistant-msg__bubble--ai">
-                <p class="assistant-msg__text">
-                  Xin chào! Mình là trợ lý học tập StudyMate. Bạn có thể hỏi kế
-                  hoạch ôn thi, phân chia công việc nhóm, hoặc bấm chọn một gợi
-                  ý bên dưới để gửi ngay.
-                </p>
+                <p class="assistant-msg__text">Xin chào! Mình là trợ lý học tập StudyMate. Bạn có thể hỏi kế hoạch ôn thi, phân chia công việc nhóm, hoặc bấm chọn một gợi ý bên dưới để gửi ngay.</p>
               </div>
             </div>
           </div>

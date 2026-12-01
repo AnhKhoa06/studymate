@@ -31,6 +31,22 @@ public class WeeklyScheduleService {
     @PreAuthorize("hasRole('STUDENT')")
     @Transactional(readOnly = true)
     public WeeklyScheduleDto getWeeklySchedule(Long userId, LocalDate referenceDate) {
+        return buildWeeklySchedule(userId, referenceDate, false);
+    }
+
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional(readOnly = true)
+    public WeeklyScheduleDto getMiniWeeklySchedule(Long userId) {
+        return buildWeeklySchedule(userId, LocalDate.now(), true);
+    }
+
+    @PreAuthorize("hasRole('STUDENT')")
+    @Transactional(readOnly = true)
+    public WeeklyScheduleDto getMiniWeeklySchedule(Long userId, LocalDate referenceDate) {
+        return buildWeeklySchedule(userId, referenceDate, true);
+    }
+
+    private WeeklyScheduleDto buildWeeklySchedule(Long userId, LocalDate referenceDate, boolean includeAllStatuses) {
         if (userId == null) {
             throw new IllegalArgumentException("Không xác định được người dùng hiện tại");
         }
@@ -40,8 +56,9 @@ public class WeeklyScheduleService {
         LocalDateTime rangeStart = weekStart.atStartOfDay();
         LocalDateTime rangeEndExclusive = weekEnd.plusDays(1L).atStartOfDay();
 
-        List<WeeklyScheduleItemDto> items = reminderQueryRepository.findWeeklyBookingsForUser(
-                userId, rangeStart, rangeEndExclusive);
+        List<WeeklyScheduleItemDto> items = includeAllStatuses
+                ? reminderQueryRepository.findAllWeeklyBookingsForUser(userId, rangeStart, rangeEndExclusive)
+                : reminderQueryRepository.findWeeklyBookingsForUser(userId, rangeStart, rangeEndExclusive);
 
         Map<LocalDate, List<WeeklyScheduleItemDto>> itemsByDate = new LinkedHashMap<>();
         for (int i = 0; i < DAYS_IN_WEEK; i++) {

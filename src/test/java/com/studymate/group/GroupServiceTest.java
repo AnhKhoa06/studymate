@@ -156,7 +156,9 @@ class GroupServiceTest {
         when(studyGroupRepository.findById(1L)).thenReturn(Optional.of(sampleGroup));
         when(userService.findByEmail("member@studymate.test")).thenReturn(Optional.of(targetStudent));
         when(groupMemberRepository.existsByGroupIdAndUserId(1L, 20L)).thenReturn(false);
-        when(groupInvitationRepository.existsByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(true);
+        GroupInvitation pending = new GroupInvitation();
+        pending.setStatus(InvitationStatus.PENDING);
+        when(groupInvitationRepository.findByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(Optional.of(pending));
 
         assertThatThrownBy(() -> groupService.inviteMember(1L, 10L, "member@studymate.test"))
                 .isInstanceOf(GroupService.GroupRuleException.class)
@@ -169,7 +171,7 @@ class GroupServiceTest {
         when(studyGroupRepository.findById(1L)).thenReturn(Optional.of(sampleGroup));
         when(userService.findByEmail("member@studymate.test")).thenReturn(Optional.of(targetStudent));
         when(groupMemberRepository.existsByGroupIdAndUserId(1L, 20L)).thenReturn(false);
-        when(groupInvitationRepository.existsByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(false);
+        when(groupInvitationRepository.findByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(Optional.empty());
         when(groupMemberRepository.countByGroupId(1L)).thenReturn(3);
 
         assertThatThrownBy(() -> groupService.inviteMember(1L, 10L, "member@studymate.test"))
@@ -183,7 +185,7 @@ class GroupServiceTest {
         when(studyGroupRepository.findById(1L)).thenReturn(Optional.of(sampleGroup));
         when(userService.findByEmail("member@studymate.test")).thenReturn(Optional.of(targetStudent));
         when(groupMemberRepository.existsByGroupIdAndUserId(1L, 20L)).thenReturn(false);
-        when(groupInvitationRepository.existsByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(false);
+        when(groupInvitationRepository.findByGroupIdAndInvitedUserId(1L, 20L)).thenReturn(Optional.empty());
         when(groupMemberRepository.countByGroupId(1L)).thenReturn(1);
 
         groupService.inviteMember(1L, 10L, "member@studymate.test");

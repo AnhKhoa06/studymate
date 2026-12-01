@@ -15,16 +15,21 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import com.studymate.room.repository.BookingRepository;
 @Service
 public class RoomService {
 
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final RoomAvailabilityGuard availabilityGuard;
 
-    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository) {
+    public RoomService(RoomRepository roomRepository,
+                       BookingRepository bookingRepository,
+                       RoomAvailabilityGuard availabilityGuard) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
+        this.availabilityGuard = availabilityGuard;
     }
 
     @PreAuthorize("hasRole('MANAGER')")
@@ -136,7 +141,19 @@ public class RoomService {
     @Transactional(readOnly = true)
     public List<RoomDto> findAvailableRooms(LocalDateTime startTime, LocalDateTime endTime, Integer minCapacity) {
         validateTimeRangeAndCapacity(startTime, endTime, minCapacity);
-        return roomRepository.findAvailableRooms(startTime, endTime, BookingStatus.ACTIVE_STATUSES, minCapacity);
+        List<RoomDto> candidates = roomRepository.findAvailableRooms(
+                startTime, endTime, BookingStatus.ACTIVE_STATUSES, minCapacity);
+        if (candidates.isEmpty()) {
+            return candidates;
+        }
+        Set<Long> unavailableIds = availabilityGuard.findUnavailableRoomIds(
+                candidates.stream().map(RoomDto::id).toList(), startTime, endTime);
+        if (unavailableIds.isEmpty()) {
+            return candidates;
+        }
+        return candidates.stream()
+                .filter(room -> !unavailableIds.contains(room.id()))
+                .toList();
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -147,12 +164,21 @@ public class RoomService {
                                             String building,
                                             Pageable pageable) {
         validateTimeRangeAndCapacity(startTime, endTime, minCapacity);
+        List<RoomDto> candidates = roomRepository.findAvailableRooms(
+                startTime, endTime, BookingStatus.ACTIVE_STATUSES, minCapacity);
+        Set<Long> unavailableIds = candidates.isEmpty()
+                ? Set.of()
+                : availabilityGuard.findUnavailableRoomIds(
+                        candidates.stream().map(RoomDto::id).toList(), startTime, endTime);
+        boolean excludeIdsEmpty = unavailableIds.isEmpty();
         return roomRepository.findAvailableRoomsPage(
                 startTime,
                 endTime,
                 BookingStatus.ACTIVE_STATUSES,
                 minCapacity,
                 normalizeBlankToNull(building),
+                excludeIdsEmpty,
+                excludeIdsEmpty ? List.of(-1L) : unavailableIds,
                 pageable
         );
     }

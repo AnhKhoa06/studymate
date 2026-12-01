@@ -33,6 +33,7 @@ import java.time.format.DateTimeFormatter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
@@ -59,17 +60,28 @@ public class StudentBookingController {
     @GetMapping
     public String viewBookings(@RequestParam(name = "status", required = false) BookingStatus status,
                                @RequestParam(name = "roomId", required = false) Long roomId,
+                               @RequestParam(name = "groupId", required = false) Long groupId,
                                @RequestParam(name = "date", required = false)
                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                               @RequestParam(name = "startTime", required = false)
+                               @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime startTime,
+                               @RequestParam(name = "endTime", required = false)
+                               @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime endTime,
                                @RequestParam(name = "page", defaultValue = "0") int page,
                                Model model) {
         Long userId = requireCurrentUserId();
         if (!model.containsAttribute("bookingForm")) {
             BookingCreateRequest form = new BookingCreateRequest();
             form.setRoomId(roomId);
+            form.setGroupId(groupId);
             if (date != null) {
-                form.setStartTime(date.atTime(8, 0));
-                form.setEndTime(date.atTime(10, 0));
+                if (startTime != null && endTime != null && endTime.isAfter(startTime)) {
+                    form.setStartTime(date.atTime(startTime));
+                    form.setEndTime(date.atTime(endTime));
+                } else {
+                    form.setStartTime(date.atTime(8, 0));
+                    form.setEndTime(date.atTime(10, 0));
+                }
             }
             model.addAttribute("bookingForm", form);
         }

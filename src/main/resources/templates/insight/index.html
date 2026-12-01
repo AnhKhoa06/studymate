@@ -66,14 +66,23 @@
                 </div>
 
                 <div class="form-field">
-                    <label class="form-field__label" for="suggestStart">Giờ bắt đầu (tùy chọn)</label>
-                    <input class="form-field__input" type="time" id="suggestStart" name="preferredStartTime"
+                    <label class="form-field__label" for="suggestSlot">Ca học (tùy chọn)</label>
+                    <select class="form-field__input" id="suggestSlot">
+                        <option value="">-- Tự động theo giờ rảnh chung --</option>
+                        <optgroup label="Buổi sáng">
+                            <option value="07:00-09:00">07:00 - 09:00</option>
+                            <option value="09:00-10:40">09:00 - 10:40</option>
+                            <option value="09:00-11:30">09:00 - 11:30</option>
+                        </optgroup>
+                        <optgroup label="Buổi chiều">
+                            <option value="13:00-14:45">13:00 - 14:45</option>
+                            <option value="15:00-16:45">15:00 - 16:45</option>
+                            <option value="15:00-17:30">15:00 - 17:30</option>
+                        </optgroup>
+                    </select>
+                    <input type="hidden" id="suggestStart" name="preferredStartTime"
                            th:value="${suggestionForm.preferredStartTime != null ? #temporals.format(suggestionForm.preferredStartTime, 'HH:mm') : ''}">
-                </div>
-
-                <div class="form-field">
-                    <label class="form-field__label" for="suggestEnd">Giờ kết thúc (tùy chọn)</label>
-                    <input class="form-field__input" type="time" id="suggestEnd" name="preferredEndTime"
+                    <input type="hidden" id="suggestEnd" name="preferredEndTime"
                            th:value="${suggestionForm.preferredEndTime != null ? #temporals.format(suggestionForm.preferredEndTime, 'HH:mm') : ''}">
                 </div>
             </div>
@@ -113,7 +122,8 @@
                         </div>
                         <div class="insight-room-item__score-wrap">
                             <span class="badge badge--primary" th:text="|${s.score()} / 100 điểm|"></span>
-                            <a th:href="@{/bookings}" class="btn btn--secondary btn--sm">Đặt phòng này</a>
+                            <a th:href="@{/bookings(roomId=${s.roomId()}, groupId=${suggestionResult.group().id()}, date=${s.date()}, startTime=${#temporals.format(s.startTime(), 'HH:mm')}, endTime=${#temporals.format(s.endTime(), 'HH:mm')})}"
+                               class="btn btn--secondary btn--sm">Đặt phòng này</a>
                         </div>
                     </div>
 
@@ -184,6 +194,34 @@
             </article>
         </div>
     </section>
+    <script>
+        (function () {
+            var slot = document.getElementById('suggestSlot');
+            var start = document.getElementById('suggestStart');
+            var end = document.getElementById('suggestEnd');
+            if (!slot || !start || !end) return;
+
+            function syncFromHidden() {
+                if (start.value && end.value) {
+                    slot.value = start.value.substring(0, 5) + '-' + end.value.substring(0, 5);
+                }
+            }
+
+            function syncToHidden() {
+                if (slot.value) {
+                    var parts = slot.value.split('-');
+                    start.value = parts[0];
+                    end.value = parts[1];
+                } else {
+                    start.value = '';
+                    end.value = '';
+                }
+            }
+
+            syncFromHidden();
+            slot.addEventListener('change', syncToHidden);
+        })();
+    </script>
 </div>
 </body>
 </html>

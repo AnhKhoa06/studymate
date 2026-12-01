@@ -131,7 +131,15 @@
     if (s && s.length >= 16) {
       dateInput.value = s.substring(0, 10);
       if (e && e.length >= 16) {
-        slot.value = s.substring(11, 16) + "-" + e.substring(11, 16);
+        var key = s.substring(11, 16) + "-" + e.substring(11, 16);
+        slot.value = key;
+        if (!slot.value) {
+          var custom = document.createElement("option");
+          custom.value = key;
+          custom.textContent = s.substring(11, 16) + " - " + e.substring(11, 16);
+          slot.appendChild(custom);
+          slot.value = key;
+        }
       }
     }
     if (!slot.value) {

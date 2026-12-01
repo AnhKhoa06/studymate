@@ -19,8 +19,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class RoomAvailabilityGuard {
@@ -53,29 +55,71 @@ public class RoomAvailabilityGuard {
 
         LocalDate fromDate = start.toLocalDate();
         LocalDate toDate = end.toLocalDate();
+        validateDateSpan(fromDate, toDate);
+        List<RoomClassSchedule> schedules = scheduleRepository.findInRange(room.getId(), fromDate, toDate);
+        for (RoomClassSchedule s : schedules) {
+            LocalDate conflictDate = findFirstOverlapDate(s, fromDate, toDate, start, end);
+            if (conflictDate != null) {
+                throw new BookingService.BookingConflictException(
+                        "Phòng " + room.getCode() + " có lịch học \"" + s.getSubject() + "\" từ "
+                                + s.getStartTime().format(HHMM) + " đến " + s.getEndTime().format(HHMM)
+                                + " ngày " + conflictDate.format(DAY) + ". Vui lòng chọn khung giờ khác.");
+            }
+        }
+    }
+
+    // Trả về tập id các phòng bị khóa hoặc trùng lịch học chính khóa trong khoảng thời gian [start, end)
+    @Transactional(readOnly = true)
+    public Set<Long> findUnavailableRoomIds(Collection<Long> roomIds, LocalDateTime start, LocalDateTime end) {
+        if (roomIds == null || roomIds.isEmpty() || start == null || end == null || !end.isAfter(start)) {
+            return Collections.emptySet();
+        }
+        LocalDate fromDate = start.toLocalDate();
+        LocalDate toDate = end.toLocalDate();
+        validateDateSpan(fromDate, toDate);
+
+        Set<Long> unavailableIds = new HashSet<>();
+        for (RoomBlock b : blockRepository.findOverlappingForRooms(roomIds, start, end)) {
+            unavailableIds.add(b.getRoom().getId());
+        }
+
+        List<RoomClassSchedule> schedules = fromDate.equals(toDate)
+                ? scheduleRepository.findForRoomsOnDate(roomIds, fromDate.getDayOfWeek().getValue(), fromDate)
+                : scheduleRepository.findForRoomsInRange(roomIds, fromDate, toDate);
+
+        for (RoomClassSchedule s : schedules) {
+            Long roomId = s.getRoom().getId();
+            if (!unavailableIds.contains(roomId)
+                    && findFirstOverlapDate(s, fromDate, toDate, start, end) != null) {
+                unavailableIds.add(roomId);
+            }
+        }
+        return unavailableIds;
+    }
+
+    private void validateDateSpan(LocalDate fromDate, LocalDate toDate) {
         if (ChronoUnit.DAYS.between(fromDate, toDate) > MAX_BOOKING_DAYS) {
             throw new IllegalArgumentException("Mỗi lần đặt phòng tối đa " + MAX_BOOKING_DAYS + " ngày");
         }
-        List<RoomClassSchedule> schedules = scheduleRepository.findInRange(room.getId(), fromDate, toDate);
-        if (schedules.isEmpty()) {
-            return;
-        }
+    }
+
+    private LocalDate findFirstOverlapDate(RoomClassSchedule schedule,
+                                            LocalDate fromDate,
+                                            LocalDate toDate,
+                                            LocalDateTime start,
+                                            LocalDateTime end) {
         for (LocalDate d = fromDate; !d.isAfter(toDate); d = d.plusDays(1)) {
-            for (RoomClassSchedule s : schedules) {
-                if (s.getDayOfWeek() != d.getDayOfWeek().getValue()
-                        || d.isBefore(s.getStartDate()) || d.isAfter(s.getEndDate())) {
-                    continue;
-                }
-                LocalDateTime classStart = d.atTime(s.getStartTime());
-                LocalDateTime classEnd = d.atTime(s.getEndTime());
-                if (classStart.isBefore(end) && classEnd.isAfter(start)) {
-                    throw new BookingService.BookingConflictException(
-                            "Phòng " + room.getCode() + " có lịch học \"" + s.getSubject() + "\" từ "
-                                    + s.getStartTime().format(HHMM) + " đến " + s.getEndTime().format(HHMM)
-                                    + " ngày " + d.format(DAY) + ". Vui lòng chọn khung giờ khác.");
-                }
+            if (schedule.getDayOfWeek() != d.getDayOfWeek().getValue()
+                    || d.isBefore(schedule.getStartDate()) || d.isAfter(schedule.getEndDate())) {
+                continue;
+            }
+            LocalDateTime classStart = d.atTime(schedule.getStartTime());
+            LocalDateTime classEnd = d.atTime(schedule.getEndTime());
+            if (classStart.isBefore(end) && classEnd.isAfter(start)) {
+                return d;
             }
         }
+        return null;
     }
 
     // Các khung giờ bị khóa hoặc có lớp trong ngày, gom theo phòng (chỉ trả giờ, không lộ chi tiết)

@@ -16,6 +16,7 @@ public final class MenuRegistry {
             new MenuItem("Nhóm", "/groups", "users", true, true),
             // "Phòng" (/rooms) đã bị bỏ; xem lại khi module Phòng tích hợp vào trang Đặt phòng
             new MenuItem("Đặt phòng", "/bookings", "calendar", true, true),
+            new MenuItem("Gợi ý & Lịch", "/insight", "chart", true, true),
             new MenuItem("Chat", "/chat", "chat", true, true),
             new MenuItem("Thông báo", "/notifications", "bell", false, false),
             new MenuItem("Hồ sơ", "/profile", "user-circle", false, true)

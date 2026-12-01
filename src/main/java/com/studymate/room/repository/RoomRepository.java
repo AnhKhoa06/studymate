@@ -77,6 +77,7 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
             WHERE r.status = com.studymate.room.entity.RoomStatus.AVAILABLE
               AND (:minCapacity IS NULL OR r.capacity >= :minCapacity)
               AND (:building IS NULL OR r.building = :building)
+              AND (:excludeIdsEmpty = true OR r.id NOT IN :excludedIds)
               AND NOT EXISTS (
                   SELECT 1 FROM Booking b
                   WHERE b.room = r
@@ -90,6 +91,8 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
                                          @Param("activeStatuses") Collection<BookingStatus> activeStatuses,
                                          @Param("minCapacity") Integer minCapacity,
                                          @Param("building") String building,
+                                         @Param("excludeIdsEmpty") boolean excludeIdsEmpty,
+                                         @Param("excludedIds") Collection<Long> excludedIds,
                                          Pageable pageable);
 
     @Query("""
