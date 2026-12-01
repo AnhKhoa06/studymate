@@ -15,14 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
-
+import com.studymate.room.repository.BookingRepository;
 @Service
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final BookingRepository bookingRepository;
 
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     @PreAuthorize("hasRole('MANAGER')")
@@ -92,6 +94,21 @@ public class RoomService {
         room.setStatus(newStatus);
         room.setUpdatedAt(LocalDateTime.now());
         roomRepository.save(room);
+    }
+
+    @PreAuthorize("hasRole('MANAGER')")
+    @Transactional
+    public void deleteRoom(Long roomId) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RoomNotFoundException("Không tìm thấy phòng học"));
+        // Còn đơn chờ duyệt hoặc đã duyệt thì không cho xóa
+        if (bookingRepository.existsByRoomIdAndStatusIn(roomId, BookingStatus.ACTIVE_STATUSES)) {
+            throw new IllegalStateException(
+                    "Phòng " + room.getCode() + " đang có đơn chờ duyệt hoặc đã duyệt. Hãy xử lý các đơn đó trước khi xóa.");
+        }
+        // Các đơn đã trả, hủy hoặc từ chối được xóa cùng phòng để không vướng khóa ngoại
+        bookingRepository.deleteAllByRoomId(roomId);
+        roomRepository.delete(room);
     }
 
     @PreAuthorize("isAuthenticated()")

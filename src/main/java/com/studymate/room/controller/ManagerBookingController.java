@@ -65,7 +65,9 @@ public class ManagerBookingController {
         try {
             bookingService.approveBooking(id, managerId);
             redirectAttributes.addFlashAttribute("successMessage", "Đã duyệt yêu cầu đặt phòng.");
-        } catch (BookingService.BookingNotFoundException | InvalidBookingStateException ex) {
+            } catch (BookingService.BookingNotFoundException
+                    | BookingService.BookingConflictException
+                    | InvalidBookingStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         addRedirectFilterParams(redirectAttributes, keyword, statusParam, page);

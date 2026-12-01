@@ -27,10 +27,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.studymate.room.dto.RoomSlotDto;
+import org.springframework.web.bind.annotation.ResponseBody;
+import java.time.format.DateTimeFormatter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 
 @Controller
 @RequestMapping("/bookings")
@@ -70,6 +75,22 @@ public class StudentBookingController {
         }
         populateModel(model, userId, status, page);
         return "room/bookings";
+    }
+
+    @GetMapping("/room-slots")
+    @ResponseBody
+    public List<RoomSlotDto> roomSlots(@RequestParam("roomId") Long roomId,
+                                    @RequestParam("date")
+                                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        DateTimeFormatter hhmm = DateTimeFormatter.ofPattern("HH:mm");
+        List<RoomSlotDto> slots = new ArrayList<>();
+        bookingService.findDailySchedulesForRooms(List.of(roomId), date)
+                .getOrDefault(roomId, List.of())
+                .forEach(b -> slots.add(new RoomSlotDto(b.startTime().format(hhmm), b.endTime().format(hhmm))));
+        slots.addAll(bookingService.findBlockedSlotsForRooms(List.of(roomId), date)
+                .getOrDefault(roomId, List.of()));
+        slots.sort(Comparator.comparing(RoomSlotDto::start));
+        return slots;
     }
 
     @PostMapping

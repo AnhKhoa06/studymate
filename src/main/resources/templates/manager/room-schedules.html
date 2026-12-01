@@ -1,0 +1,190 @@
+<!doctype html>
+<html
+  lang="vi"
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{layout/staff :: layout('Lịch học chính khóa', ~{::content})}"
+>
+  <body>
+    <div th:fragment="content">
+      <div class="admin-header">
+        <div>
+          <h2 class="admin-header__title">Lịch học chính khóa của phòng</h2>
+          <p class="admin-header__subtitle">
+            Nhận từ Phòng Đào tạo qua CSV. Sinh viên không đặt được vào các
+            khung giờ có lớp.
+          </p>
+        </div>
+        <a
+          th:href="@{/manager/room-schedules/sample.csv}"
+          class="btn btn--secondary"
+          >Tải CSV mẫu</a
+        >
+      </div>
+
+      <section class="card" style="margin-bottom: var(--space-5)">
+        <h3
+          class="profile-section__title"
+          style="margin-bottom: var(--space-2)"
+        >
+          Import lịch học từ file CSV
+        </h3>
+        <p
+          class="text-muted"
+          style="font-size: var(--text-sm); margin-bottom: var(--space-4)"
+        >
+          File CSV (UTF-8) gồm 7 cột:
+          <code
+            >room_name,day_of_week,start_time,end_time,subject,start_date,end_date</code
+          >. <code>day_of_week</code>: 2 = Thứ hai ... 7 = Thứ bảy, 8 = Chủ
+          nhật. <strong>Mỗi lần import sẽ thay thế toàn bộ lịch cũ.</strong> Nếu
+          file có dòng lỗi thì không áp dụng gì cả.
+        </p>
+
+        <form
+          th:action="@{/manager/room-schedules/import}"
+          method="post"
+          enctype="multipart/form-data"
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-3);
+            align-items: flex-end;
+          "
+          data-confirm-title="Thay thế lịch học"
+          data-confirm="Import sẽ thay thế toàn bộ lịch học hiện có bằng nội dung file. Tiếp tục?"
+        >
+          <div class="form-field" style="flex: 1 1 280px; margin-bottom: 0">
+            <label class="form-field__label" for="scheduleCsvFile"
+              >Chọn file CSV <span class="required">*</span></label
+            >
+            <input
+              class="form-field__input"
+              type="file"
+              id="scheduleCsvFile"
+              name="file"
+              accept=".csv,text/csv"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn--primary">
+            Import lịch học
+          </button>
+        </form>
+
+        <div
+          th:if="${importResult != null}"
+          class="card"
+          style="
+            margin-top: var(--space-4);
+            padding: var(--space-3) var(--space-4);
+          "
+        >
+          <p
+            style="margin: 0 0 var(--space-2); font-weight: 600"
+            th:text="|Đã đọc ${importResult.totalRows} dòng, ${importResult.applied ? 'nhập ' + importResult.imported + ' dòng' : 'chưa nhập dòng nào'}|"
+          ></p>
+          <ul
+            th:if="${!importResult.errors.isEmpty()}"
+            style="
+              margin: 0;
+              padding-left: var(--space-4);
+              font-size: var(--text-sm);
+              color: var(--danger, #dc2626);
+            "
+          >
+            <li th:each="err : ${importResult.errors}" th:text="${err}"></li>
+          </ul>
+        </div>
+      </section>
+
+      <form
+        th:action="@{/manager/room-schedules}"
+        method="get"
+        class="card filter-bar"
+      >
+        <div class="filter-bar__fields">
+          <div class="form-field filter-bar__search">
+            <label class="form-field__label" for="scheduleSearch"
+              >Tìm kiếm</label
+            >
+            <input
+              class="form-field__input"
+              type="text"
+              id="scheduleSearch"
+              name="q"
+              th:value="${keyword}"
+              placeholder="Tên phòng, tòa nhà hoặc môn học..."
+            />
+          </div>
+        </div>
+        <div class="filter-bar__actions">
+          <button type="submit" class="btn btn--primary btn--sm">Lọc</button>
+          <a
+            th:href="@{/manager/room-schedules}"
+            class="btn btn--secondary btn--sm"
+            >Đặt lại</a
+          >
+        </div>
+      </form>
+
+      <div class="card data-table-card">
+        <div class="data-table-wrap" th:if="${!schedulesPage.isEmpty()}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tòa nhà</th>
+                <th>Tên phòng</th>
+                <th>Thứ</th>
+                <th>Giờ</th>
+                <th>Môn học</th>
+                <th>Học kỳ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="s : ${schedulesPage.content}">
+                <td th:text="${s.building}"></td>
+                <td th:text="${s.roomCode}"></td>
+                <td
+                  th:text="${s.dayOfWeek == 7 ? 'Chủ nhật' : 'Thứ ' + (s.dayOfWeek + 1)}"
+                ></td>
+                <td
+                  th:text="|${#temporals.format(s.startTime, 'HH:mm')} - ${#temporals.format(s.endTime, 'HH:mm')}|"
+                ></td>
+                <td th:text="${s.subject}"></td>
+                <td
+                  th:text="|${#temporals.format(s.startDate, 'dd/MM/yyyy')} - ${#temporals.format(s.endDate, 'dd/MM/yyyy')}|"
+                ></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${schedulesPage.isEmpty()}">
+          <p class="empty-state__title">Chưa có lịch học nào</p>
+          <p class="empty-state__desc">
+            Tải CSV mẫu, điền lịch từ Phòng Đào tạo rồi import ở phía trên.
+          </p>
+        </div>
+
+        <div class="pagination" th:if="${schedulesPage.totalPages > 1}">
+          <a
+            class="btn btn--secondary btn--sm"
+            th:if="${schedulesPage.hasPrevious()}"
+            th:href="@{/manager/room-schedules(q=${keyword}, page=${schedulesPage.number - 1})}"
+            >Trước</a
+          >
+          <span
+            class="pagination__info"
+            th:text="|Trang ${schedulesPage.number + 1} / ${schedulesPage.totalPages}|"
+          ></span>
+          <a
+            class="btn btn--secondary btn--sm"
+            th:if="${schedulesPage.hasNext()}"
+            th:href="@{/manager/room-schedules(q=${keyword}, page=${schedulesPage.number + 1})}"
+            >Sau</a
+          >
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
