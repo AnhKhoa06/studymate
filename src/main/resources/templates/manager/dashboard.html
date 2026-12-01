@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/staff :: layout('Thống kê sử dụng phòng', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <link rel="stylesheet" th:href="@{/css/insight.css}">
+
+    <div class="admin-header">
+        <div>
+            <h2 class="admin-header__title">Tổng quan hiệu suất sử dụng phòng</h2>
+            <p class="admin-header__subtitle"
+               th:text="|Dữ liệu ${selectedDays} ngày gần nhất (${#temporals.format(dashboard.rangeStart(), 'dd/MM/yyyy')} - ${#temporals.format(dashboard.rangeEnd().minusDays(1), 'dd/MM/yyyy')})|">
+            </p>
+        </div>
+
+        <nav class="insight-period-tabs" aria-label="Chọn kỳ thống kê">
+            <a th:each="option : ${dayOptions}"
+               th:href="@{/manager/dashboard(days=${option})}"
+               th:class="${option == selectedDays} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'"
+               th:text="|${option} ngày|"></a>
+        </nav>
+    </div>
+
+    <!-- Cac chi so tong quan -->
+    <section class="insight-kpi-grid" aria-label="Chỉ số tổng hợp">
+        <article class="card insight-kpi-card">
+            <p class="insight-kpi-card__label">Tỷ lệ lấp đầy phòng</p>
+            <p class="insight-kpi-card__value insight-kpi-card__value--primary"
+               th:text="|${dashboard.summary().occupancyRatePercent()}%|">0%</p>
+            <p class="insight-kpi-card__meta"
+               th:text="|Tính trên ${dashboard.summary().totalAvailableRooms()}/${dashboard.summary().totalRooms()} phòng hoạt động|"></p>
+        </article>
+
+        <article class="card insight-kpi-card">
+            <p class="insight-kpi-card__label">Tổng lượt đặt phòng</p>
+            <p class="insight-kpi-card__value"
+               th:text="${dashboard.summary().totalBookings()}">0</p>
+            <p class="insight-kpi-card__meta"
+               th:text="|Đã duyệt: ${dashboard.summary().approvedBookings()} · Hoàn thành: ${dashboard.summary().completedBookings()}|"></p>
+        </article>
+
+        <article class="card insight-kpi-card">
+            <p class="insight-kpi-card__label">Khung giờ cao điểm</p>
+            <p class="insight-kpi-card__value"
+               th:text="${dashboard.topPeakHour() != null ? #numbers.formatInteger(dashboard.topPeakHour().hour(), 2) + ':00 - ' + #numbers.formatInteger(dashboard.topPeakHour().hour() + 1, 2) + ':00' : 'Chưa có'}">
+                Chưa có
+            </p>
+            <p class="insight-kpi-card__meta"
+               th:text="${dashboard.topPeakHour() != null ? dashboard.topPeakHour().bookingCount() + ' lượt đặt trong kỳ' : 'Chưa có lượt đặt hợp lệ'}"></p>
+        </article>
+
+        <article class="card insight-kpi-card">
+            <p class="insight-kpi-card__label">Bỏ trống / Hủy lịch</p>
+            <p class="insight-kpi-card__value insight-kpi-card__value--danger"
+               th:text="${dashboard.summary().noShowBookings() + dashboard.summary().cancelledBookings()}">0</p>
+            <p class="insight-kpi-card__meta"
+               th:text="|Vắng mặt (NO_SHOW): ${dashboard.summary().noShowBookings()} · Hủy: ${dashboard.summary().cancelledBookings()}|"></p>
+        </article>
+    </section>
+
+    <!-- Bieu do Chart.js -->
+    <section class="insight-charts-grid" aria-label="Biểu đồ thống kê">
+        <div class="card insight-chart-card">
+            <div class="insight-chart-card__header">
+                <h2 class="insight-chart-card__title">Giờ cao điểm đặt phòng</h2>
+                <p class="insight-chart-card__subtitle">Số lượt theo giờ bắt đầu</p>
+            </div>
+            <div class="insight-chart-box">
+                <canvas id="peakHoursChart" aria-label="Biểu đồ giờ cao điểm đặt phòng" role="img"></canvas>
+            </div>
+            <div id="peakHoursSource" hidden>
+                <span th:each="item : ${dashboard.peakHours()}"
+                      th:attr="data-hour=${item.hour()}, data-count=${item.bookingCount()}"></span>
+            </div>
+        </div>
+
+        <div class="card insight-chart-card">
+            <div class="insight-chart-card__header">
+                <h2 class="insight-chart-card__title">Phân bố trạng thái đặt phòng</h2>
+                <p class="insight-chart-card__subtitle" th:text="|${dashboard.summary().totalBookings()} yêu cầu|"></p>
+            </div>
+            <div class="insight-chart-box">
+                <canvas id="bookingStatusChart"
+                        aria-label="Biểu đồ phân bố trạng thái đặt phòng"
+                        role="img"
+                        th:attr="data-approved=${dashboard.summary().approvedBookings()},
+                                 data-completed=${dashboard.summary().completedBookings()},
+                                 data-pending=${dashboard.summary().pendingBookings()},
+                                 data-cancelled=${dashboard.summary().cancelledBookings()},
+                                 data-rejected=${dashboard.summary().rejectedBookings()},
+                                 data-noshow=${dashboard.summary().noShowBookings()}"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bang chi tiet phong it dung va phong bo trong -->
+    <section class="insight-tables-grid" aria-label="Chi tiết sử dụng theo phòng">
+        <div class="card data-table-card">
+            <div class="insight-table-header">
+                <h2 class="insight-table-header__title">Phòng ít sử dụng</h2>
+                <p class="insight-table-header__desc">Các phòng đang hoạt động có số lượt đặt thấp nhất</p>
+            </div>
+
+            <div class="data-table-wrap" th:if="${!#lists.isEmpty(dashboard.leastUsedRooms())}">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã phòng</th>
+                            <th>Tòa nhà</th>
+                            <th>Sức chứa</th>
+                            <th>Lượt đặt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="room : ${dashboard.leastUsedRooms()}">
+                            <td th:text="${room.roomCode()}"></td>
+                            <td th:text="${room.building()}"></td>
+                            <td th:text="|${room.capacity()} chỗ|"></td>
+                            <td th:text="${room.bookingCount()}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(dashboard.leastUsedRooms())}">
+                <p class="empty-state__title">Chưa có phòng học hoạt động</p>
+                <p class="empty-state__desc">Thêm phòng ở trạng thái sẵn sàng để xem thống kê.</p>
+            </div>
+        </div>
+
+        <div class="card data-table-card">
+            <div class="insight-table-header">
+                <h2 class="insight-table-header__title">Phòng bị bỏ trống hoặc hủy nhiều</h2>
+                <p class="insight-table-header__desc">Tổng hợp lượt NO_SHOW và hủy đặt phòng trong kỳ</p>
+            </div>
+
+            <div class="data-table-wrap" th:if="${!#lists.isEmpty(dashboard.abandonedRooms())}">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã phòng</th>
+                            <th>Tòa nhà</th>
+                            <th>Tổng lượt</th>
+                            <th>Bỏ trống / Hủy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="room : ${dashboard.abandonedRooms()}">
+                            <td th:text="${room.roomCode()}"></td>
+                            <td th:text="${room.building()}"></td>
+                            <td th:text="${room.bookingCount()}"></td>
+                            <td th:text="${room.abandonedCount()}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(dashboard.abandonedRooms())}">
+                <p class="empty-state__title">Không có phòng bị bỏ trống hoặc hủy</p>
+                <p class="empty-state__desc">Chưa ghi nhận lượt vắng mặt hay hủy đặt phòng trong kỳ đã chọn.</p>
+            </div>
+        </div>
+    </section>
+
+    <script th:src="@{/js/chart.umd.min.js}" defer></script>
+    <script th:src="@{/js/insight-dashboard.js}" defer></script>
+</div>
+</body>
+</html>

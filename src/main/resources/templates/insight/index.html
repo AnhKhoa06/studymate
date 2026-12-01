@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Gợi ý phòng và Lịch tuần', ~{::content})}">
+<body>
+<div th:fragment="content">
+    <link rel="stylesheet" th:href="@{/css/insight.css}">
+
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title" style="margin-bottom: var(--space-1); border-bottom: none; padding-bottom: 0;">
+                Gợi ý phòng và Lịch học tuần
+            </h1>
+            <p class="admin-header__subtitle">
+                Tìm phòng trống phù hợp theo giờ rảnh chung của nhóm và theo dõi lịch học trong tuần.
+            </p>
+        </div>
+        <a th:href="@{/bookings}" class="btn btn--secondary">Đi tới Đặt phòng</a>
+    </div>
+
+    <!-- Phan 1: Goi y phong cho nhom -->
+    <section class="card insight-suggest-section" aria-label="Gợi ý phòng học cho nhóm">
+        <h2 class="profile-section__title">Gợi ý phòng cho nhóm</h2>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(myGroups)}">
+            <p class="empty-state__title">Bạn chưa tham gia nhóm học nào</p>
+            <p class="empty-state__desc">Hãy tạo hoặc tham gia nhóm học để nhận gợi ý phòng phù hợp.</p>
+            <a th:href="@{/groups}" class="btn btn--primary btn--sm">Đi tới Nhóm học tập</a>
+        </div>
+
+        <form th:if="${!#lists.isEmpty(myGroups)}"
+              th:action="@{/insight}"
+              th:object="${suggestionForm}"
+              method="get"
+              class="insight-suggest-form">
+            <input type="hidden" name="suggest" value="1">
+
+            <div th:if="${suggestionError != null}" class="alert alert--danger" role="alert">
+                <p th:text="${suggestionError}"></p>
+            </div>
+
+            <div class="insight-suggest-form__grid">
+                <div class="form-field">
+                    <label class="form-field__label" for="suggestGroupId">Nhóm học <span class="required">*</span></label>
+                    <select class="form-field__input" id="suggestGroupId" th:field="*{groupId}" required>
+                        <option value="">-- Chọn nhóm học --</option>
+                        <option th:each="g : ${myGroups}"
+                                th:value="${g.id}"
+                                th:text="|${g.name} (${g.currentMemberCount}/${g.maxMembers} thành viên)|"></option>
+                    </select>
+                    <p class="form-field__error" th:if="${#fields.hasErrors('groupId')}" th:errors="*{groupId}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="suggestDate">Ngày học <span class="required">*</span></label>
+                    <input class="form-field__input" type="date" id="suggestDate" name="date"
+                           th:value="${suggestionForm.date != null ? #temporals.format(suggestionForm.date, 'yyyy-MM-dd') : ''}"
+                           required>
+                    <p class="form-field__error" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="suggestEquipment">Thiết bị mong muốn</label>
+                    <input class="form-field__input" type="text" id="suggestEquipment" th:field="*{requiredEquipment}"
+                           placeholder="Ví dụ: Máy chiếu, Bảng trắng">
+                    <p class="form-field__error" th:if="${#fields.hasErrors('requiredEquipment')}" th:errors="*{requiredEquipment}"></p>
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="suggestStart">Giờ bắt đầu (tùy chọn)</label>
+                    <input class="form-field__input" type="time" id="suggestStart" name="preferredStartTime"
+                           th:value="${suggestionForm.preferredStartTime != null ? #temporals.format(suggestionForm.preferredStartTime, 'HH:mm') : ''}">
+                </div>
+
+                <div class="form-field">
+                    <label class="form-field__label" for="suggestEnd">Giờ kết thúc (tùy chọn)</label>
+                    <input class="form-field__input" type="time" id="suggestEnd" name="preferredEndTime"
+                           th:value="${suggestionForm.preferredEndTime != null ? #temporals.format(suggestionForm.preferredEndTime, 'HH:mm') : ''}">
+                </div>
+            </div>
+
+            <div class="insight-suggest-form__actions">
+                <button type="submit" class="btn btn--primary btn--sm">Tìm phòng phù hợp</button>
+                <a th:href="@{/insight}" class="btn btn--secondary btn--sm">Đặt lại</a>
+            </div>
+        </form>
+
+        <!-- Ket qua goi y -->
+        <div class="insight-suggest-results" th:if="${suggestionResult != null}">
+            <div class="insight-common-windows" th:if="${!#lists.isEmpty(suggestionResult.commonWindows())}">
+                <p class="insight-common-windows__label">Khung giờ rảnh chung tìm thấy:</p>
+                <div class="insight-common-windows__list">
+                    <span class="badge badge--sm badge--primary"
+                          th:each="w : ${suggestionResult.commonWindows()}"
+                          th:text="|${#temporals.format(w.startTime(), 'HH:mm')} - ${#temporals.format(w.endTime(), 'HH:mm')} (${w.matchedMemberCount()}/${w.totalMemberCount()} thành viên)|">
+                    </span>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(suggestionResult.suggestions())}">
+                <p class="empty-state__title">Chưa tìm thấy phòng phù hợp</p>
+                <p class="empty-state__desc"
+                   th:text="${suggestionResult.noticeMessage() != null ? suggestionResult.noticeMessage() : 'Thử chọn ngày hoặc khung giờ khác.'}"></p>
+            </div>
+
+            <div class="insight-room-list" th:if="${!#lists.isEmpty(suggestionResult.suggestions())}">
+                <article class="insight-room-item" th:each="s : ${suggestionResult.suggestions()}">
+                    <div class="insight-room-item__head">
+                        <div>
+                            <h3 class="insight-room-item__title"
+                                th:text="|Phòng ${s.roomCode()} · Tòa ${s.building()}|"></h3>
+                            <p class="insight-room-item__meta"
+                               th:text="|${#temporals.format(s.date(), 'dd/MM/yyyy')} · ${#temporals.format(s.startTime(), 'HH:mm')} - ${#temporals.format(s.endTime(), 'HH:mm')} · ${s.capacity()} chỗ|"></p>
+                        </div>
+                        <div class="insight-room-item__score-wrap">
+                            <span class="badge badge--primary" th:text="|${s.score()} / 100 điểm|"></span>
+                            <a th:href="@{/bookings}" class="btn btn--secondary btn--sm">Đặt phòng này</a>
+                        </div>
+                    </div>
+
+                    <ul class="insight-room-item__reasons">
+                        <li th:each="reason : ${s.reasons()}" th:text="${reason}"></li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Phan 2: Lich hoc tuan -->
+    <section aria-label="Lịch học tuần">
+        <div class="admin-header">
+            <div>
+                <h2 class="admin-header__title">Lịch học tuần của bạn</h2>
+                <p class="admin-header__subtitle"
+                   th:text="|Tuần ${#temporals.format(weeklySchedule.weekStart(), 'dd/MM/yyyy')} - ${#temporals.format(weeklySchedule.weekEnd(), 'dd/MM/yyyy')} (${weeklySchedule.totalSessions()} buổi học nhóm)|">
+                </p>
+            </div>
+
+            <nav class="insight-week-nav" aria-label="Điều hướng tuần">
+                <a th:href="@{/insight(week=${weeklySchedule.previousWeekStart()})}"
+                   class="btn btn--secondary btn--sm">Tuần trước</a>
+                <a th:href="@{/insight}"
+                   class="btn btn--secondary btn--sm">Tuần này</a>
+                <a th:href="@{/insight(week=${weeklySchedule.nextWeekStart()})}"
+                   class="btn btn--primary btn--sm">Tuần sau</a>
+            </nav>
+        </div>
+
+        <div class="insight-week-grid">
+            <article class="card insight-day-card"
+                     th:each="day : ${weeklySchedule.days()}"
+                     th:classappend="${day.today()} ? ' insight-day-card--today' : ''">
+                <header class="insight-day-card__head">
+                    <div>
+                        <h3 class="insight-day-card__title" th:text="${day.dayLabel()}">Thứ Hai</h3>
+                        <p class="insight-day-card__date" th:text="${#temporals.format(day.date(), 'dd/MM')}"></p>
+                    </div>
+                    <span class="badge badge--sm badge--primary" th:if="${day.today()}">Hôm nay</span>
+                </header>
+
+                <div class="insight-day-card__list" th:if="${!#lists.isEmpty(day.items())}">
+                    <div class="insight-session" th:each="item : ${day.items()}">
+                        <div class="insight-session__top">
+                            <span class="insight-session__time"
+                                  th:text="|${#temporals.format(item.startTime(), 'HH:mm')} - ${#temporals.format(item.endTime(), 'HH:mm')}|">
+                            </span>
+                            <span class="status-pill"
+                                  th:classappend="${item.status() == 'APPROVED' or item.status() == 'COMPLETED'} ? ' status-pill--active' : ''"
+                                  th:text="${item.statusDisplayName()}">
+                            </span>
+                        </div>
+                        <p class="insight-session__room"
+                           th:text="|Phòng ${item.roomCode()} (${item.building()})|"></p>
+                        <p class="insight-session__group"
+                           th:text="|${item.groupName()} · ${item.subjectCode()}|"></p>
+                        <p class="insight-session__purpose"
+                           th:if="${!#strings.isEmpty(item.purpose())}"
+                           th:text="${item.purpose()}"></p>
+                    </div>
+                </div>
+
+                <p class="insight-day-card__empty" th:if="${#lists.isEmpty(day.items())}">
+                    Không có buổi đặt phòng
+                </p>
+            </article>
+        </div>
+    </section>
+</div>
+</body>
+</html>
