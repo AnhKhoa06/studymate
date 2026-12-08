@@ -19,7 +19,7 @@
             color: var(--text-muted);
         }
 
-        .matching-demo-notice {
+        .matching-note {
             padding: var(--space-3) var(--space-4);
             border: var(--border-width) solid var(--border-light);
             border-left: var(--border-width-thick) solid var(--accent);
@@ -142,20 +142,16 @@
         <p>Lọc theo khoa và môn học, xem điểm phù hợp cùng cách tính cho từng tiêu chí.</p>
     </header>
 
-    <p class="matching-demo-notice" role="status">
-        Trang đang dùng dữ liệu minh họa để hoàn thiện giao diện; danh sách chưa lấy từ hồ sơ sinh viên thật.
+    <p class="matching-note" role="status">
+        Kết quả được lọc theo hồ sơ học tập. Thông tin liên hệ không hiển thị trên trang này.
     </p>
 
     <form class="card matching-filters" method="get" th:action="@{/matching}">
         <div class="form-field">
             <label class="form-field__label" for="matchingFaculty">Khoa</label>
-            <select class="form-field__input" id="matchingFaculty" name="faculty">
-                <option value="">Tất cả khoa</option>
-                <option th:each="option : ${facultyOptions}"
-                        th:value="${option}"
-                        th:text="${option}"
-                        th:selected="${option == faculty}"></option>
-            </select>
+            <input class="form-field__input" id="matchingFaculty" name="faculty" type="search"
+                   maxlength="120" autocomplete="off" placeholder="Nhập tên khoa"
+                   th:value="${faculty}">
         </div>
         <div class="form-field">
             <label class="form-field__label" for="matchingSubject">Môn học</label>
@@ -210,7 +206,7 @@
 
     <div class="empty-state" th:if="${resultsPage.isEmpty()}">
         <p class="empty-state__title">Chưa tìm thấy bạn học phù hợp</p>
-        <p class="empty-state__desc">Thử đổi khoa hoặc từ khóa môn học để xem các kết quả minh họa.</p>
+        <p class="empty-state__desc">Thử đổi khoa hoặc từ khóa môn học để mở rộng kết quả tìm kiếm.</p>
     </div>
 
     <nav class="matching-pagination" aria-label="Phân trang kết quả"
