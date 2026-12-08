@@ -1,0 +1,190 @@
+﻿building_name,room_name,capacity,equipment,status
+A1,A1.101,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.102,80,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.103,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A1,A1.104,120,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.105,40,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.106,60,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.107,35,"Máy chiếu, bảng từ, điều hòa, ổ cắm",MAINTENANCE
+A1,A1.108,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.109,70,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.110,35,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.201,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A1,A1.202,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A1,A1.203,70,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.204,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.205,75,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.206,90,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.207,90,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.208,80,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.209,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.210,45,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A1,A1.301,90,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.302,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.303,60,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.304,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.305,75,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.306,90,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.307,80,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A1,A1.308,70,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A1,A1.309,120,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",MAINTENANCE
+A1,A1.310,40,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.101,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.102,75,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.103,75,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.104,80,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A2,A2.105,35,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.106,50,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.107,40,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.108,100,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A2,A2.109,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.110,65,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.201,100,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.202,45,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.203,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.204,80,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.205,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.206,80,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A2,A2.207,75,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.208,45,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.209,80,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.210,45,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.301,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.302,120,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.303,80,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.304,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A2,A2.305,60,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A2,A2.306,50,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A2,A2.307,90,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.308,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A2,A2.309,40,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A2,A2.310,120,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.101,120,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.102,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.103,80,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",MAINTENANCE
+A3,A3.104,60,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.105,65,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.106,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.107,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.108,70,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.109,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.110,75,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A3,A3.201,120,"Bảng, quạt trần, ổ cắm",MAINTENANCE
+A3,A3.202,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A3,A3.203,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.204,70,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A3,A3.205,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A3,A3.206,100,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A3,A3.207,45,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.208,45,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.209,60,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.210,40,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A3,A3.301,60,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.302,65,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.303,50,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.304,100,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A3,A3.305,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.306,40,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.307,120,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A3,A3.308,90,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A3,A3.309,90,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A3,A3.310,60,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.101,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.102,45,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.103,35,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A6,A6.104,120,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A6,A6.105,50,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.106,90,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.107,70,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.108,100,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A6,A6.109,50,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A6,A6.110,70,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.201,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.202,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.203,70,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.204,120,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.205,75,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.206,65,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.207,40,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.208,120,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.209,50,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.210,50,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.301,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.302,80,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.303,100,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A6,A6.304,90,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.305,90,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.306,45,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A6,A6.307,65,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.308,45,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A6,A6.309,70,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A6,A6.310,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.101,120,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.102,90,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A7,A7.103,80,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.104,80,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.105,60,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A7,A7.106,80,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.107,65,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.108,65,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A7,A7.109,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.110,40,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.201,35,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.202,70,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.203,75,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.204,35,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A7,A7.205,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A7,A7.206,35,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.207,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A7,A7.208,100,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.209,40,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.210,50,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.301,80,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.302,50,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.303,45,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A7,A7.304,120,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A7,A7.305,75,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.306,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.307,90,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A7,A7.308,50,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A7,A7.309,40,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A7,A7.310,60,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+4T,4T.101,120,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+4T,4T.21,60,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+4T,4T.22,100,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+4T,4T.23,35,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+4T,4T.24,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+4T,4T.31,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+4T,4T.32,60,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+4T,4T.33,60,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+4T,4T.34,50,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+4T,4T.41,50,"Bảng, quạt trần, ổ cắm",AVAILABLE
+4T,4T.42,65,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+4T,4T.43,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+4T,4T.44,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+4T,4T.51,50,"Máy chiếu, bảng từ, điều hòa, ổ cắm",MAINTENANCE
+4T,4T.52,65,"Bảng, quạt trần, ổ cắm",AVAILABLE
+4T,4T.53,40,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+4T,4T.54,80,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A5,A5.01,100,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A5,A5.02,40,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A5,A5.03,45,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.04,65,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.05,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.06,120,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A5,A5.07,45,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.08,35,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.09,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.10,50,"Máy chiếu, hệ thống âm thanh, bảng, điều hòa, ổ cắm",AVAILABLE
+A5,A5.11,80,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A5,A5.12,90,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A8,A8.12,60,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A8,A8.13,45,"Tivi màn hình lớn, bảng, điều hòa, ổ cắm",AVAILABLE
+A8,A8.22,45,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A8,A8.23,40,"Máy chiếu, bảng, điều hòa, micro, ổ cắm",AVAILABLE
+A8,A8.32,50,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A8,A8.33,40,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A8,A8.42,60,"Bảng, quạt trần, ổ cắm",AVAILABLE
+A8,A8.43,45,"Máy chiếu, bảng từ, điều hòa, ổ cắm",AVAILABLE
+A8,A8.52,40,"Máy chiếu, bảng, quạt trần, ổ cắm",AVAILABLE
+A8,A8.53,40,"Bảng, quạt trần, ổ cắm",AVAILABLE

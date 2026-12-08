@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Chi tiết bạn học', ~{::content})}">
+<body>
+<div th:fragment="content" class="matching-page">
+    <link rel="stylesheet" th:href="@{/css/matching.css}">
+
+    <input type="hidden" id="matchingCsrfToken"
+           th:if="${_csrf != null}"
+           th:name="${_csrf.parameterName}"
+           th:value="${_csrf.token}"
+           th:data-header="${_csrf.headerName}">
+
+    <div class="matching-back-row">
+        <a class="btn btn--secondary btn--sm"
+           th:href="@{/matching(faculty=${faculty}, subject=${subject}, aiQuery=${aiQuery}, page=${page})}">
+            ← Quay lại danh sách
+        </a>
+        <span class="matching-privacy-pill">Ẩn thông tin liên hệ cho tới khi vào chung nhóm</span>
+    </div>
+
+    <div class="matching-detail-grid">
+        <section class="card matching-detail-section">
+            <div class="matching-card__top">
+                <div class="matching-card__identity">
+                    <h1 class="page-title" style="border-bottom: none; padding-bottom: 0; margin-bottom: 0;"
+                        th:text="${match.fullName}">Tên sinh viên</h1>
+                    <div class="matching-card__meta">
+                        <span th:text="${match.faculty}">Khoa</span>
+                        <span th:if="${match.className != null and !#strings.isEmpty(match.className)}"
+                              th:text="| · ${match.className}|">Lớp</span>
+                    </div>
+                </div>
+                <div class="matching-card__score">
+                    <span th:text="|${match.score}/100|">0/100</span>
+                    <small>Độ hợp</small>
+                </div>
+            </div>
+
+            <div class="matching-card__badges"
+                 th:if="${match.studyGoalLabel != null or match.academicLevelLabel != null}">
+                <span class="badge badge--sm badge--accent"
+                      th:if="${match.studyGoalLabel != null}"
+                      th:text="${match.studyGoalLabel}">Mục tiêu</span>
+                <span class="badge badge--sm badge--surface"
+                      th:if="${match.academicLevelLabel != null}"
+                      th:text="${match.academicLevelLabel}">Trình độ</span>
+            </div>
+
+            <div class="matching-detail-section">
+                <h2>Môn học đang học</h2>
+                <div class="matching-tag-list" th:if="${!#lists.isEmpty(match.subjects)}">
+                    <span class="badge badge--sm badge--primary"
+                          th:each="subj : ${match.subjects}"
+                          th:text="${subj}">Môn</span>
+                </div>
+                <p class="matching-card__meta" th:if="${#lists.isEmpty(match.subjects)}">Chưa cập nhật môn học.</p>
+            </div>
+
+            <div class="matching-detail-section">
+                <h2>Khung giờ rảnh</h2>
+                <div class="matching-tag-list" th:if="${!#lists.isEmpty(match.availabilitySlots)}">
+                    <span class="badge badge--sm badge--surface"
+                          th:each="slot : ${match.availabilitySlots}"
+                          th:text="${slot}">Lịch rảnh</span>
+                </div>
+                <p class="matching-card__meta" th:if="${#lists.isEmpty(match.availabilitySlots)}">Chưa cập nhật khung giờ rảnh.</p>
+            </div>
+
+            <div class="matching-detail-section" th:if="${match.bio != null and !#strings.isEmpty(match.bio)}">
+                <h2>Giới thiệu</h2>
+                <p class="matching-bio" th:text="${match.bio}">Giới thiệu</p>
+            </div>
+
+            <div class="matching-detail-section">
+                <div>
+                    <button type="button"
+                            class="btn btn--secondary btn--sm js-ai-explain"
+                            th:data-candidate-id="${match.candidateUserId}">
+                        AI phân tích độ hợp
+                    </button>
+                </div>
+                <div class="matching-ai-result" hidden></div>
+            </div>
+        </section>
+
+        <div class="matching-detail-section">
+            <section class="card matching-detail-section">
+                <h2>Chi tiết điểm phù hợp</h2>
+                <ol class="matching-ledger" aria-label="Chi tiết điểm phù hợp">
+                    <li class="matching-ledger__row" th:each="criterion : ${match.criteria}">
+                        <span th:text="${criterion.criterion}">Tiêu chí</span>
+                        <span class="matching-ledger__dots" aria-hidden="true"></span>
+                        <span class="matching-ledger__value"
+                              th:text="|${criterion.score}/${criterion.maxScore}|">0/0</span>
+                        <span class="matching-ledger__explanation"
+                              th:text="${criterion.explanation}">Giải thích tiêu chí</span>
+                    </li>
+                    <li class="matching-ledger__row matching-ledger__row--total">
+                        <span>Tổng điểm</span>
+                        <span class="matching-ledger__dots" aria-hidden="true"></span>
+                        <span class="matching-ledger__value" th:text="|${match.score}/100|">0/100</span>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="card matching-detail-section">
+                <h2>Kết nối &amp; Mời vào nhóm</h2>
+
+                <form class="matching-invite-inline"
+                      th:if="${!#lists.isEmpty(leaderGroups)}"
+                      method="post"
+                      th:action="@{/matching/invite}">
+                    <input type="hidden" name="candidateUserId" th:value="${match.candidateUserId}">
+                    <input type="hidden" name="faculty" th:value="${faculty}">
+                    <input type="hidden" name="subject" th:value="${subject}">
+                    <input type="hidden" name="aiQuery" th:value="${aiQuery}">
+                    <input type="hidden" name="page" th:value="${page}">
+                    <select class="form-field__input form-field__input--compact"
+                            name="groupId"
+                            aria-label="Chọn nhóm để mời">
+                        <option th:each="grp : ${leaderGroups}"
+                                th:value="${grp.id}"
+                                th:text="|${grp.name} (${grp.currentMemberCount}/${grp.maxMembers})|">Nhóm</option>
+                    </select>
+                    <button class="btn btn--primary btn--sm" type="submit">Mời vào nhóm</button>
+                </form>
+
+                <div>
+                    <button type="button"
+                            class="btn btn--secondary btn--sm js-toggle-create"
+                            th:text="${#lists.isEmpty(leaderGroups) ? 'Tạo nhóm mới & mời bạn này' : '+ Tạo nhóm mới & mời'}">
+                        + Tạo nhóm mới &amp; mời
+                    </button>
+                </div>
+
+                <div class="matching-create-panel" th:hidden="${!#lists.isEmpty(leaderGroups)}">
+                    <form class="matching-create-panel__fields" method="post" th:action="@{/matching/create-and-invite}">
+                        <input type="hidden" name="candidateUserId" th:value="${match.candidateUserId}">
+                        <input type="hidden" name="faculty" th:value="${faculty}">
+                        <input type="hidden" name="subject" th:value="${subject}">
+                        <input type="hidden" name="aiQuery" th:value="${aiQuery}">
+                        <input type="hidden" name="page" th:value="${page}">
+
+                        <div class="form-field matching-create-panel__full">
+                            <label class="form-field__label" for="detailGroupName">Tên nhóm</label>
+                            <input class="form-field__input form-field__input--compact"
+                                   id="detailGroupName"
+                                   name="groupName" type="text" required maxlength="100"
+                                   placeholder="Tên nhóm"
+                                   th:value="|Nhóm học cùng ${match.fullName}|">
+                        </div>
+
+                        <div class="form-field searchable-select">
+                            <label class="form-field__label" for="detailSubjectCode">Mã môn</label>
+                            <input class="form-field__input form-field__input--compact searchable-select__input"
+                                   id="detailSubjectCode"
+                                   name="subjectCode" type="text" required maxlength="30" autocomplete="off"
+                                   placeholder="Gõ hoặc chọn mã môn"
+                                   th:value="${prefillSubjectCode}">
+                            <ul class="searchable-select__list" id="detailSubjectList">
+                                <li class="searchable-select__item"
+                                    th:each="sub : ${catalogSubjects}"
+                                    th:attr="data-code=${sub.subjectCode}, data-name=${sub.subjectName}"
+                                    th:text="|${sub.subjectCode} · ${sub.subjectName}|">Môn học</li>
+                            </ul>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-field__label" for="detailSubjectName">Tên môn học</label>
+                            <input class="form-field__input form-field__input--compact"
+                                   id="detailSubjectName"
+                                   name="subjectName" type="text" required maxlength="120"
+                                   placeholder="Tên môn học"
+                                   th:value="${prefillSubjectName}">
+                        </div>
+
+                        <div class="matching-create-panel__submit">
+                            <button class="btn btn--accent btn--sm" type="submit">Tạo &amp; mời</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script th:src="@{/js/matching.js}" defer></script>
+</div>
+</body>
+</html>

@@ -7,6 +7,7 @@ import com.studymate.user.entity.CatalogSubject;
 import com.studymate.user.entity.Faculty;
 import com.studymate.user.repository.CatalogSubjectRepository;
 import com.studymate.user.repository.FacultyRepository;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -103,12 +105,11 @@ public class AcademicCatalogService {
     }
 
     public byte[] generateSampleCsv() {
-        String content = "\uFEFF"
-                + "faculty_name,subject_code,subject_name\r\n"
-                + "Công nghệ thông tin,1130299,Triết học Mác-Lênin\r\n"
-                + "Công nghệ thông tin,1050045,Phát triển phần mềm hướng đối tượng\r\n"
-                + "Kế toán,1020031,Nguyên lý kế toán\r\n";
-        return content.getBytes(StandardCharsets.UTF_8);
+        try (InputStream in = new ClassPathResource("csv/catalog.csv").getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("Không đọc được file CSV danh mục", e);
+        }
     }
 
     // Tach rieng logic doc Reader de unit test khong can tao MultipartFile gia

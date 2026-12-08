@@ -199,6 +199,24 @@ public class GroupServiceImpl implements GroupService {
                 .filter(u -> u.isEnabled() && u.getRole() == Role.STUDENT)
                 .orElseThrow(() -> new GroupRuleException("Không tìm thấy sinh viên hoạt động với email này"));
 
+        inviteTargetUser(group, leaderId, targetUser);
+    }
+
+    @Override
+    @Transactional
+    public void inviteMemberByUserId(Long groupId, Long leaderId, Long targetUserId) {
+        StudyGroup group = requireGroup(groupId);
+        requireLeader(group, leaderId);
+
+        User targetUser = userService.findById(targetUserId)
+                .filter(u -> u.isEnabled() && u.getRole() == Role.STUDENT)
+                .orElseThrow(() -> new GroupRuleException("Không tìm thấy sinh viên hoạt động để mời"));
+
+        inviteTargetUser(group, leaderId, targetUser);
+    }
+
+    private void inviteTargetUser(StudyGroup group, Long leaderId, User targetUser) {
+        Long groupId = group.getId();
         if (targetUser.getId().equals(leaderId)) {
             throw new GroupRuleException("Bạn không thể tự mời chính mình");
         }

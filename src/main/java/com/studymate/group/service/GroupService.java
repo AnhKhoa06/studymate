@@ -38,6 +38,8 @@ public interface GroupService {
 
     void inviteMember(Long groupId, Long leaderId, String invitedEmail);
 
+    void inviteMemberByUserId(Long groupId, Long leaderId, Long targetUserId);
+
     Page<GroupInvitationDto> getMyPendingInvitations(Long userId, Pageable pageable);
 
     void acceptInvitation(Long invitationId, Long userId);

@@ -6,6 +6,7 @@ import com.studymate.room.entity.Room;
 import com.studymate.room.entity.RoomClassSchedule;
 import com.studymate.room.repository.RoomClassScheduleRepository;
 import com.studymate.room.repository.RoomRepository;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -68,11 +70,11 @@ public class RoomClassScheduleService {
     }
 
     public byte[] generateSampleCsv() {
-        String content = "\uFEFF"
-                + "room_name,day_of_week,start_time,end_time,subject,start_date,end_date\r\n"
-                + "A1-101,2,07:00,09:30,Lập trình hướng đối tượng,2026-09-07,2027-01-10\r\n"
-                + "A1-101,4,13:30,16:00,Cơ sở dữ liệu,2026-09-07,2027-01-10\r\n";
-        return content.getBytes(StandardCharsets.UTF_8);
+        try (InputStream in = new ClassPathResource("csv/room-schedules.csv").getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("Không đọc được file CSV lịch học", e);
+        }
     }
 
     // Thay thế toàn bộ lịch cũ. Có bất kỳ dòng lỗi nào thì không áp dụng gì cả.

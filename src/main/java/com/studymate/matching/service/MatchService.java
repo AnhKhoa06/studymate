@@ -4,10 +4,13 @@ import com.studymate.matching.criterion.MatchCriterion;
 import com.studymate.matching.criterion.MatchCriterionEvaluation;
 import com.studymate.matching.dto.MatchCriterionScoreDto;
 import com.studymate.matching.dto.MatchResultDto;
+import com.studymate.user.dto.AvailabilitySlotDto;
 import com.studymate.user.dto.ProfileViewDto;
+import com.studymate.user.dto.SubjectDto;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -16,6 +19,8 @@ import java.util.Set;
 
 @Service
 public class MatchService {
+
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final List<WeightedCriterion> criteria;
 
@@ -71,8 +76,57 @@ public class MatchService {
                 candidate.faculty(),
                 candidate.className(),
                 totalScore,
-                List.copyOf(details)
+                List.copyOf(details),
+                candidate.academicLevel() != null ? candidate.academicLevel().getLabel() : null,
+                candidate.studyGoal() != null ? candidate.studyGoal().getLabel() : null,
+                formatSubjects(candidate.subjects()),
+                formatAvailabilitySlots(candidate.availabilitySlots()),
+                candidate.bio()
         );
+    }
+
+    private List<String> formatSubjects(List<SubjectDto> subjects) {
+        if (subjects == null || subjects.isEmpty()) {
+            return List.of();
+        }
+        return subjects.stream()
+                .filter(s -> s != null && ((s.getSubjectCode() != null && !s.getSubjectCode().isBlank())
+                        || (s.getSubjectName() != null && !s.getSubjectName().isBlank())))
+                .map(s -> {
+                    String code = s.getSubjectCode() != null ? s.getSubjectCode().trim() : "";
+                    String name = s.getSubjectName() != null ? s.getSubjectName().trim() : "";
+                    if (!code.isEmpty() && !name.isEmpty()) {
+                        return code + " · " + name;
+                    }
+                    return !name.isEmpty() ? name : code;
+                })
+                .toList();
+    }
+
+    private List<String> formatAvailabilitySlots(List<AvailabilitySlotDto> slots) {
+        if (slots == null || slots.isEmpty()) {
+            return List.of();
+        }
+        return slots.stream()
+                .filter(a -> a != null && a.getDayOfWeek() != null && a.getStartTime() != null && a.getEndTime() != null)
+                .sorted(Comparator.comparingInt(AvailabilitySlotDto::getDayOfWeek)
+                        .thenComparing(AvailabilitySlotDto::getStartTime))
+                .map(a -> formatDay(a.getDayOfWeek()) + " (" + a.getStartTime().format(TIME_FMT)
+                        + "–" + a.getEndTime().format(TIME_FMT) + ")")
+                .toList();
+    }
+
+    private String formatDay(int dayOfWeek) {
+        return switch (dayOfWeek) {
+            case 1 -> "Thứ 2";
+            case 2 -> "Thứ 3";
+            case 3 -> "Thứ 4";
+            case 4 -> "Thứ 5";
+            case 5 -> "Thứ 6";
+            case 6 -> "Thứ 7";
+            case 7 -> "Chủ nhật";
+            default -> "Thứ " + dayOfWeek;
+        };
     }
 
     private List<WeightedCriterion> allocatePoints(List<MatchCriterion> criteria, long totalWeight) {

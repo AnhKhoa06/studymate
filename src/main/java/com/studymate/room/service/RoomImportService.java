@@ -4,6 +4,7 @@ import com.studymate.room.dto.RoomImportResultDto;
 import com.studymate.room.entity.Room;
 import com.studymate.room.entity.RoomStatus;
 import com.studymate.room.repository.RoomRepository;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -50,12 +52,11 @@ public class RoomImportService {
     }
 
     public byte[] generateSampleCsv() {
-        String content = "\uFEFF"
-                + "building_name,room_name,capacity,equipment,status\r\n"
-                + "A1,A1-101,12,\"Máy chiếu, bảng trắng\",AVAILABLE\r\n"
-                + "A1,A1-102,8,Bảng trắng,AVAILABLE\r\n"
-                + "B1,B1-201,20,\"Máy chiếu, TV, ổ cắm\",MAINTENANCE\r\n";
-        return content.getBytes(StandardCharsets.UTF_8);
+        try (InputStream in = new ClassPathResource("csv/rooms.csv").getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("Không đọc được file CSV phòng học", e);
+        }
     }
 
     // Upsert theo tên phòng (room_name). Phòng không có trong file được giữ nguyên vì có thể đã có lịch đặt.

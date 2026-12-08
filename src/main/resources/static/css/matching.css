@@ -1,0 +1,424 @@
+/* ============================================================
+   matching.css — Style rieng cho module Tim ban hoc
+   Chi su dung CSS tokens tu tokens.css, khong viet hex truc tiep.
+   ============================================================ */
+
+.matching-page {
+    display: grid;
+    gap: var(--space-5);
+}
+
+.matching-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+.matching-header__title {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.matching-header__title .page-title {
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+.matching-header__title p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.matching-privacy-pill {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    background: var(--surface);
+    border: var(--border-width) solid var(--border-light);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    white-space: nowrap;
+}
+
+/* --- Card tim kiem & bo loc --- */
+.matching-search-card {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.matching-ai-row {
+    display: grid;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--border-width) solid var(--border-light);
+}
+
+.matching-ai-row__input-group {
+    display: flex;
+    gap: var(--space-2);
+    align-items: stretch;
+}
+
+.matching-ai-row__input-group .form-field__input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.matching-ai-row__input-group .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding-inline: var(--space-4);
+}
+
+.matching-ai-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.matching-ai-chips__label {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+.matching-chip {
+    border: var(--border-width) solid var(--border-light);
+    background: var(--surface);
+    color: var(--text);
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--easing-std),
+                border-color var(--duration-fast) var(--easing-std);
+}
+
+.matching-chip:hover {
+    background: var(--overlay);
+    border-color: var(--primary);
+}
+
+.matching-filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: end;
+}
+
+.matching-filter-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.matching-filter-row__actions .btn {
+    white-space: nowrap;
+}
+
+.matching-ai-banner {
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width) solid var(--border-light);
+    border-left: var(--border-width-thick) solid var(--primary);
+    background: var(--surface-raised);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.matching-ai-banner__title {
+    font-weight: var(--weight-medium);
+    color: var(--primary);
+}
+
+.matching-ai-banner__note {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+
+.matching-results-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+/* --- Luoi ket qua 2 cot --- */
+.matching-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.matching-ticket {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.matching-card {
+    display: grid;
+    gap: var(--space-3);
+    flex: 1 1 auto;
+    align-content: start;
+}
+
+.matching-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.matching-card__identity {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.matching-card__identity h2 {
+    margin: 0;
+    font-size: var(--text-md);
+}
+
+.matching-card__meta {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.matching-card__score {
+    flex: 0 0 auto;
+    text-align: right;
+    color: var(--primary);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.matching-card__score small {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.matching-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.matching-card__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+}
+
+.matching-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.matching-card__actions .btn {
+    white-space: nowrap;
+}
+
+.matching-ai-result {
+    padding: var(--space-3);
+    background: var(--surface);
+    border: var(--border-width) solid var(--border-light);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    line-height: var(--leading-base);
+}
+
+.matching-stub {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.matching-invite-inline {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.matching-invite-inline select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.matching-invite-inline .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* --- Trang chi tiet ban hoc --- */
+.matching-back-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.matching-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.matching-detail-section {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+}
+
+.matching-detail-section > .card + .card {
+    margin-top: 0;
+}
+
+.matching-detail-section h2 {
+    margin: 0;
+    font-size: var(--text-md);
+}
+
+.matching-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.matching-bio {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+}
+
+.matching-ledger {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+}
+
+.matching-ledger__row {
+    display: grid;
+    grid-template-columns: auto minmax(1rem, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+}
+
+.matching-ledger__dots {
+    border-bottom: var(--border-width) dotted var(--border);
+    transform: translateY(-4px);
+}
+
+.matching-ledger__value {
+    min-width: 4em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+}
+
+.matching-ledger__explanation {
+    grid-column: 1 / -1;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+
+.matching-ledger__row--total {
+    border-top: var(--border-width) solid var(--border);
+    padding-top: var(--space-2);
+    font-weight: var(--weight-bold);
+}
+
+.matching-create-panel {
+    width: 100%;
+    padding-top: var(--space-2);
+    border-top: var(--border-width) solid var(--border-light);
+}
+
+.matching-create-panel__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+}
+
+.matching-create-panel__submit {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.matching-create-panel__submit .btn {
+    white-space: nowrap;
+}
+
+.matching-page .searchable-select__list {
+    background: var(--surface-raised);
+}
+
+.matching-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.matching-pagination__info {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-sm);
+}
+
+@media (min-width: 768px) {
+    .matching-filter-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .matching-results {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .matching-detail-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: start;
+    }
+
+    .matching-create-panel__fields {
+        grid-template-columns: 0.9fr 1.3fr;
+        align-items: start;
+    }
+
+    .matching-create-panel__full,
+    .matching-create-panel__submit {
+        grid-column: 1 / -1;
+    }
+}

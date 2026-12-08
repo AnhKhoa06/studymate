@@ -120,6 +120,15 @@ public class AssistantService {
         );
     }
 
+    @Transactional
+    public AssistantResponseDto runPrompt(Long userId,
+                                          AiRequestType type,
+                                          String promptSummary,
+                                          String prompt,
+                                          java.util.function.Supplier<String> fallbackSupplier) {
+        return executeWithGuard(userId, type, summarize(promptSummary), prompt, fallbackSupplier);
+    }
+
     @Transactional(readOnly = true)
     public List<AiHistoryDto> getRecentHistory(Long userId) {
         return aiRequestRepository.findTop10ByUserIdOrderByCreatedAtDesc(userId)

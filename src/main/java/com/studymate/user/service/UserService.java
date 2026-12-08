@@ -65,6 +65,14 @@ public class UserService {
         return userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT));
     }
 
+    @Transactional(readOnly = true)
+    public Optional<User> findById(Long userId) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        return userRepository.findById(userId);
+    }
+
     @Transactional
     public void changePassword(Long userId, String currentPassword, String newPassword, String confirmPassword) {
         if (currentPassword == null || currentPassword.isBlank()) {

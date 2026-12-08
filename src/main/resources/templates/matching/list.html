@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Tìm bạn học', ~{::content})}">
+<body>
+<div th:fragment="content" class="matching-page">
+    <link rel="stylesheet" th:href="@{/css/matching.css}">
+
+    <input type="hidden" id="matchingCsrfToken"
+           th:if="${_csrf != null}"
+           th:name="${_csrf.parameterName}"
+           th:value="${_csrf.token}"
+           th:data-header="${_csrf.headerName}">
+
+    <header class="matching-header">
+        <div class="matching-header__title">
+            <h1 class="page-title">Tìm bạn học</h1>
+            <p>Mô tả nhu cầu với AI hoặc lọc theo khoa &amp; môn học, xem chi tiết và mời vào nhóm.</p>
+        </div>
+        <span class="matching-privacy-pill">Ẩn thông tin liên hệ cho tới khi vào chung nhóm</span>
+    </header>
+
+    <form class="card matching-search-card" id="matchingSearchForm" method="get" th:action="@{/matching}">
+        <div class="matching-ai-row">
+            <label class="form-field__label" for="matchingAiQuery">Tìm nhanh bằng mô tả tự nhiên (AI)</label>
+            <div class="matching-ai-row__input-group">
+                <input class="form-field__input" id="matchingAiQuery" name="aiQuery" type="search"
+                       maxlength="240" autocomplete="off"
+                       placeholder="Ví dụ: Tìm bạn học Lập trình hướng đối tượng, rảnh tối thứ 3 và thứ 5, mục tiêu ôn thi"
+                       th:value="${aiQuery}">
+                <button class="btn btn--primary" type="submit">Tìm với AI</button>
+            </div>
+            <div class="matching-ai-chips">
+                <span class="matching-ai-chips__label">Thử nhanh:</span>
+                <button type="button" class="matching-chip js-ai-chip"
+                        data-query="Tìm bạn ôn thi cuối kỳ rảnh tối thứ 3 và thứ 5">Ôn thi · tối T3, T5</button>
+                <button type="button" class="matching-chip js-ai-chip"
+                        data-query="Tìm bạn làm đồ án nhóm môn OOP">Làm đồ án OOP</button>
+                <button type="button" class="matching-chip js-ai-chip"
+                        data-query="Tìm bạn học cùng khoa CNTT trình độ trung bình khá">Cùng khoa CNTT</button>
+            </div>
+        </div>
+
+        <div class="matching-filter-row">
+            <div class="form-field">
+                <label class="form-field__label" for="matchingFaculty">Khoa</label>
+                <select class="form-field__input" id="matchingFaculty" name="faculty">
+                    <option value="">-- Tất cả khoa --</option>
+                    <option th:each="fac : ${faculties}"
+                            th:value="${fac}"
+                            th:text="${fac}"
+                            th:selected="${fac == faculty}">Khoa</option>
+                </select>
+            </div>
+
+            <div class="form-field searchable-select">
+                <label class="form-field__label" for="matchingSubjectSearch">Môn học</label>
+                <input type="hidden" id="matchingSubject" name="subject" th:value="${subject}">
+                <input class="form-field__input searchable-select__input"
+                       id="matchingSubjectSearch"
+                       type="search"
+                       maxlength="120"
+                       autocomplete="off"
+                       placeholder="Gõ để tìm nhanh hoặc chọn môn học"
+                       th:value="${subject}">
+                <ul class="searchable-select__list" id="matchingSubjectList">
+                    <li class="searchable-select__item"
+                        th:each="sub : ${facultySubjects}"
+                        th:attr="data-code=${sub.subjectCode}, data-name=${sub.subjectName}"
+                        th:text="|${sub.subjectCode} · ${sub.subjectName}|">Môn học</li>
+                </ul>
+            </div>
+
+            <div class="matching-filter-row__actions">
+                <button class="btn btn--primary" type="submit">Lọc</button>
+                <a class="btn btn--secondary"
+                   th:if="${requesterFaculty != null and !#strings.isEmpty(requesterFaculty)}"
+                   th:href="@{/matching(useMyProfile=true)}">Theo hồ sơ tôi</a>
+                <a class="btn btn--secondary" th:href="@{/matching}">Xóa lọc</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="matching-ai-banner" th:if="${aiPlan != null}">
+        <span class="matching-ai-banner__title" th:text="|AI đã hiểu: ${aiPlan.summary}|">AI đã hiểu</span>
+        <span class="matching-ai-banner__note" th:if="${aiPlan.usedFallback}">Chế độ phân tích từ khóa cục bộ</span>
+    </div>
+
+    <div class="matching-results-bar" th:if="${!resultsPage.isEmpty()}">
+        <span th:text="|Tìm thấy ${resultsPage.totalElements} bạn học phù hợp|">Tìm thấy 0 bạn học</span>
+        <span>Bấm "Xem chi tiết" để xem đầy đủ môn học, lịch rảnh và bảng điểm</span>
+    </div>
+
+    <section class="matching-results" aria-label="Danh sách bạn học phù hợp">
+        <article class="ticket matching-ticket" th:each="match : ${resultsPage.content}">
+            <div class="ticket__body matching-card">
+                <div class="matching-card__top">
+                    <div class="matching-card__identity">
+                        <h2 th:text="${match.fullName}">Tên sinh viên</h2>
+                        <div class="matching-card__meta">
+                            <span th:text="${match.faculty}">Khoa</span>
+                            <span th:if="${match.className != null and !#strings.isEmpty(match.className)}"
+                                  th:text="| · ${match.className}|">Lớp</span>
+                        </div>
+                    </div>
+                    <div class="matching-card__score">
+                        <span th:text="|${match.score}/100|">0/100</span>
+                        <small>Độ hợp</small>
+                    </div>
+                </div>
+
+                <div class="matching-card__badges"
+                     th:if="${match.studyGoalLabel != null or match.academicLevelLabel != null}">
+                    <span class="badge badge--sm badge--accent"
+                          th:if="${match.studyGoalLabel != null}"
+                          th:text="${match.studyGoalLabel}">Mục tiêu</span>
+                    <span class="badge badge--sm badge--surface"
+                          th:if="${match.academicLevelLabel != null}"
+                          th:text="${match.academicLevelLabel}">Trình độ</span>
+                </div>
+
+                <div class="matching-card__summary">
+                    <span th:text="|${#lists.size(match.subjects)} môn học|">0 môn học</span>
+                    <span th:text="|${#lists.size(match.availabilitySlots)} khung giờ rảnh|">0 khung giờ rảnh</span>
+                </div>
+
+                <div class="matching-card__actions">
+                    <a class="btn btn--primary btn--sm"
+                       th:href="@{/matching/{id}(id=${match.candidateUserId}, faculty=${faculty}, subject=${subject}, aiQuery=${aiQuery}, page=${resultsPage.number})}">
+                        Xem chi tiết
+                    </a>
+                    <button type="button"
+                            class="btn btn--secondary btn--sm js-ai-explain"
+                            th:data-candidate-id="${match.candidateUserId}">
+                        AI phân tích
+                    </button>
+                </div>
+
+                <div class="matching-ai-result" hidden></div>
+            </div>
+
+            <div class="ticket__stub matching-stub">
+                <form class="matching-invite-inline"
+                      th:if="${!#lists.isEmpty(leaderGroups)}"
+                      method="post"
+                      th:action="@{/matching/invite}">
+                    <input type="hidden" name="candidateUserId" th:value="${match.candidateUserId}">
+                    <input type="hidden" name="faculty" th:value="${faculty}">
+                    <input type="hidden" name="subject" th:value="${subject}">
+                    <input type="hidden" name="aiQuery" th:value="${aiQuery}">
+                    <input type="hidden" name="page" th:value="${resultsPage.number}">
+                    <select class="form-field__input form-field__input--compact"
+                            name="groupId"
+                            aria-label="Chọn nhóm để mời">
+                        <option th:each="grp : ${leaderGroups}"
+                                th:value="${grp.id}"
+                                th:text="|${grp.name} (${grp.currentMemberCount}/${grp.maxMembers})|">Nhóm</option>
+                    </select>
+                    <button class="btn btn--primary btn--sm" type="submit">Mời vào nhóm</button>
+                </form>
+
+                <a class="btn btn--secondary btn--sm"
+                   th:if="${#lists.isEmpty(leaderGroups)}"
+                   th:href="@{/matching/{id}(id=${match.candidateUserId}, faculty=${faculty}, subject=${subject}, aiQuery=${aiQuery}, page=${resultsPage.number})}">
+                    Tạo nhóm &amp; mời
+                </a>
+            </div>
+        </article>
+    </section>
+
+    <div class="empty-state" th:if="${resultsPage.isEmpty()}">
+        <p class="empty-state__title">Chưa tìm thấy bạn học phù hợp</p>
+        <p class="empty-state__desc">Thử chọn khoa khác, gõ mô tả ngắn gọn hơn hoặc nhấn "Xóa lọc" để xem toàn bộ ứng viên.</p>
+    </div>
+
+    <nav class="matching-pagination" aria-label="Phân trang kết quả"
+         th:if="${resultsPage.totalPages > 1}">
+        <a class="btn btn--secondary btn--sm"
+           th:if="${resultsPage.hasPrevious()}"
+           th:href="@{/matching(page=${resultsPage.number - 1}, faculty=${faculty}, subject=${subject}, aiQuery=${aiQuery})}">Trước</a>
+        <span class="matching-pagination__info"
+              th:text="|Trang ${resultsPage.number + 1} / ${resultsPage.totalPages}|">Trang 1</span>
+        <a class="btn btn--secondary btn--sm"
+           th:if="${resultsPage.hasNext()}"
+           th:href="@{/matching(page=${resultsPage.number + 1}, faculty=${faculty}, subject=${subject}, aiQuery=${aiQuery})}">Sau</a>
+    </nav>
+
+    <script th:src="@{/js/matching.js}" defer></script>
+</div>
+</body>
+</html>
