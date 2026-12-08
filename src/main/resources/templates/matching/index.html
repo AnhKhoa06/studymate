@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/student :: layout('Tìm bạn học', ~{::content})}">
+<body>
+<div th:fragment="content" class="matching-page">
+    <style>
+        .matching-page {
+            display: grid;
+            gap: var(--space-6);
+        }
+
+        .matching-page__intro {
+            display: grid;
+            gap: var(--space-2);
+        }
+
+        .matching-page__intro p {
+            margin: 0;
+            color: var(--text-muted);
+        }
+
+        .matching-note {
+            padding: var(--space-3) var(--space-4);
+            border: var(--border-width) solid var(--border-light);
+            border-left: var(--border-width-thick) solid var(--accent);
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .matching-filters {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-4);
+            align-items: end;
+        }
+
+        .matching-filters__actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+        }
+
+        .matching-results {
+            display: grid;
+            gap: var(--space-4);
+        }
+
+        .matching-ticket {
+            display: grid;
+            gap: var(--space-2);
+        }
+
+        .matching-ticket__heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-3);
+        }
+
+        .matching-ticket__heading h2 {
+            margin: 0;
+            font-size: var(--text-md);
+        }
+
+        .matching-ticket__meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2) var(--space-4);
+            color: var(--text-muted);
+        }
+
+        .matching-ticket__score {
+            flex: 0 0 auto;
+            color: var(--primary);
+            font-size: var(--text-lg);
+            font-weight: var(--weight-bold);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .matching-ledger {
+            display: grid;
+            gap: var(--space-1);
+            margin: var(--space-3) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .matching-ledger__row {
+            display: grid;
+            grid-template-columns: auto minmax(1rem, 1fr) auto;
+            align-items: baseline;
+            gap: var(--space-2);
+            padding: var(--space-2) 0;
+        }
+
+        .matching-ledger__dots {
+            border-bottom: var(--border-width) dotted var(--border);
+            transform: translateY(-4px);
+        }
+
+        .matching-ledger__value {
+            min-width: 4.5em;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: var(--weight-semibold);
+        }
+
+        .matching-ledger__explanation {
+            grid-column: 1 / -1;
+            color: var(--text-muted);
+            font-size: var(--text-sm);
+        }
+
+        .matching-ledger__row--total {
+            border-top: var(--border-width) solid var(--border);
+            font-weight: var(--weight-bold);
+        }
+
+        .matching-pagination {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .matching-pagination__info {
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (min-width: 640px) {
+            .matching-filters {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+            }
+        }
+    </style>
+
+    <header class="matching-page__intro">
+        <h1 class="page-title">Tìm bạn học</h1>
+        <p>Lọc theo khoa và môn học, xem điểm phù hợp cùng cách tính cho từng tiêu chí.</p>
+    </header>
+
+    <p class="matching-note" role="status">
+        Kết quả được lọc theo hồ sơ học tập. Thông tin liên hệ không hiển thị trên trang này.
+    </p>
+
+    <form class="card matching-filters" method="get" th:action="@{/matching}">
+        <div class="form-field">
+            <label class="form-field__label" for="matchingFaculty">Khoa</label>
+            <input class="form-field__input" id="matchingFaculty" name="faculty" type="search"
+                   maxlength="120" autocomplete="off" placeholder="Nhập tên khoa"
+                   th:value="${faculty}">
+        </div>
+        <div class="form-field">
+            <label class="form-field__label" for="matchingSubject">Môn học</label>
+            <input class="form-field__input" id="matchingSubject" name="subject" type="search"
+                   maxlength="120" autocomplete="off" placeholder="Nhập mã hoặc tên môn"
+                   th:value="${subject}">
+        </div>
+        <div class="matching-filters__actions">
+            <button class="btn btn--primary" type="submit">Tìm kiếm</button>
+            <a class="btn btn--secondary" th:href="@{/matching}">Xóa lọc</a>
+        </div>
+    </form>
+
+    <section class="matching-results" aria-label="Danh sách bạn học phù hợp">
+        <article class="ticket" th:each="match : ${resultsPage.content}">
+            <div class="ticket__body matching-ticket">
+                <div class="matching-ticket__heading">
+                    <div>
+                        <h2 th:text="${match.fullName}">Tên sinh viên</h2>
+                        <div class="matching-ticket__meta">
+                            <span th:text="${match.faculty}">Khoa</span>
+                            <span th:if="${match.className != null and !#strings.isEmpty(match.className)}"
+                                  th:text="${match.className}">Lớp</span>
+                        </div>
+                    </div>
+                    <div class="matching-ticket__score">
+                        <span th:text="${match.score}">0</span>/100
+                    </div>
+                </div>
+
+                <ol class="matching-ledger" aria-label="Chi tiết điểm phù hợp">
+                    <li class="matching-ledger__row" th:each="criterion : ${match.criteria}">
+                        <span th:text="${criterion.criterion}">Tiêu chí</span>
+                        <span class="matching-ledger__dots" aria-hidden="true"></span>
+                        <span class="matching-ledger__value"
+                              th:text="|${criterion.score}/${criterion.maxScore}|">0/0</span>
+                        <span class="matching-ledger__explanation"
+                              th:text="${criterion.explanation}">Giải thích tiêu chí</span>
+                    </li>
+                    <li class="matching-ledger__row matching-ledger__row--total">
+                        <span>Tổng điểm</span>
+                        <span class="matching-ledger__dots" aria-hidden="true"></span>
+                        <span class="matching-ledger__value" th:text="|${match.score}/100|">0/100</span>
+                    </li>
+                </ol>
+            </div>
+            <div class="ticket__stub">
+                <span>Thông tin liên hệ chỉ hiển thị sau khi hai bên chấp nhận kết nối.</span>
+            </div>
+        </article>
+    </section>
+
+    <div class="empty-state" th:if="${resultsPage.isEmpty()}">
+        <p class="empty-state__title">Chưa tìm thấy bạn học phù hợp</p>
+        <p class="empty-state__desc">Thử đổi khoa hoặc từ khóa môn học để mở rộng kết quả tìm kiếm.</p>
+    </div>
+
+    <nav class="matching-pagination" aria-label="Phân trang kết quả"
+         th:if="${resultsPage.totalPages > 1}">
+        <a class="btn btn--secondary btn--sm"
+           th:if="${resultsPage.hasPrevious()}"
+           th:href="@{/matching(page=${resultsPage.number - 1}, faculty=${faculty}, subject=${subject})}">Trước</a>
+        <span class="matching-pagination__info"
+              th:text="|Trang ${resultsPage.number + 1} / ${resultsPage.totalPages}|">Trang 1</span>
+        <a class="btn btn--secondary btn--sm"
+           th:if="${resultsPage.hasNext()}"
+           th:href="@{/matching(page=${resultsPage.number + 1}, faculty=${faculty}, subject=${subject})}">Sau</a>
+    </nav>
+</div>
+</body>
+</html>
