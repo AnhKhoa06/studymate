@@ -45,16 +45,13 @@ Trong mỗi nhóm học tập có phân biệt thêm **trưởng nhóm** (mời/
 
 ## Tính năng chính
 
-### Đã triển khai
-- **Tài khoản & Hồ sơ (`user`)**: Đăng ký, đăng nhập, quên/đặt lại mật khẩu, khóa tạm thời khi đăng nhập sai nhiều lần; hồ sơ học tập (khoa/ngành, khóa & lớp, môn đang học gợi ý theo danh mục học phần, ca học rảnh theo tuần); trang quản trị tài khoản, danh mục học phần và nhật ký hệ thống (`ADMIN`).
+- **Tài khoản & Hồ sơ (`user`)**: Đăng ký, đăng nhập, quên/đặt lại mật khẩu, khóa tạm thời khi đăng nhập sai nhiều lần; hồ sơ học tập (khoa/ngành, khóa & lớp, môn đang học gợi ý theo danh mục học phần, ca học rảnh theo tuần); trang quản trị tài khoản, import/tải CSV danh mục khoa & học phần và nhật ký hệ thống (`ADMIN`).
+- **Tìm bạn & Match Score (`matching`)**: Tính điểm phù hợp (0–100) theo từng tiêu chí bằng Strategy Pattern, tìm kiếm & lọc bạn học (hỗ trợ phân tích truy vấn bằng AI), xem chi tiết lý do ghép cặp và mời trực tiếp vào nhóm hoặc tạo nhóm mới.
 - **Nhóm học tập (`group`)**: Tạo nhóm, gửi/nhận lời mời tham gia nhóm, quản lý thành viên, tính giờ rảnh chung của cả nhóm.
-- **Phòng & Đặt phòng (`room`)**: Quản lý phòng học, đặt/hủy phòng theo ca học, chống đặt trùng đồng thời (`@Version`), duyệt/từ chối yêu cầu đặt phòng, tạm khóa phòng theo khung giờ và nhập lịch học cố định (`MANAGER`).
+- **Phòng & Đặt phòng (`room`)**: Quản lý phòng học, đặt/hủy phòng theo ca học, chống đặt trùng đồng thời (`@Version`), duyệt/từ chối yêu cầu đặt phòng, tạm khóa phòng theo khung giờ và import/tải CSV danh sách phòng học & lịch học cố định (`MANAGER`).
 - **Gợi ý & Thống kê (`insight`)**: Gợi ý phòng dựa trên sức chứa, thiết bị và khung giờ rảnh chung; lịch học tuần cá nhân; nhắc lịch qua email; dashboard thống kê mật độ sử dụng phòng (`MANAGER`).
 - **Chat nhóm & Thông báo realtime (`chat`)**: Nhắn tin nhóm qua WebSocket (hỗ trợ gửi ảnh, trả lời tin nhắn, thả cảm xúc), thông báo lời mời và kết quả duyệt phòng kèm dấu chấm chưa đọc.
-- **Trợ lý AI (LLM)**: Hỏi đáp kế hoạch học tập và tóm tắt thảo luận nhóm thành checklist (tích hợp Gemini API, có cơ chế dự phòng và giới hạn tần suất).
-
-### Đang phát triển
-- **Tìm bạn & Match Score (`matching`)**: Tính điểm phù hợp (0–100) kèm giải thích chi tiết từng tiêu chí *(chưa triển khai)*.
+- **Trợ lý AI (LLM)**: Hỏi đáp kế hoạch học tập, hỗ trợ tìm bạn học và tóm tắt thảo luận nhóm thành checklist (tích hợp Gemini API, có cơ chế dự phòng và giới hạn tần suất).
 
 ---
 
@@ -98,6 +95,7 @@ studymate/
 │   │   │   ├── room/                    # Phòng học & đặt phòng
 │   │   │   └── insight/                 # Thống kê & nhắc lịch
 │   │   └── resources/
+│   │       ├── csv/                     # File CSV danh mục, phòng học & lịch học chính thức
 │   │       ├── db/migration/            # Flyway SQL migrations (V<yyyyMMddHHmm>__*.sql)
 │   │       ├── static/                  # CSS, JS, hình ảnh
 │   │       ├── templates/               # Thymeleaf views & layout fragments
