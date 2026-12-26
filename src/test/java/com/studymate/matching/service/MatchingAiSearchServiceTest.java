@@ -56,7 +56,7 @@ class MatchingAiSearchServiceTest {
         );
 
         assertThat(plan.faculty()).isEqualTo("Công nghệ thông tin");
-        assertThat(plan.subject()).isEqualTo("IT001");
+        assertThat(plan.subject()).isEqualTo("Lập trình hướng đối tượng");
         assertThat(plan.preferredGoal()).isEqualTo(StudyGoal.EXAM_PREP);
         assertThat(plan.preferredDays()).containsExactly(2, 4);
         assertThat(plan.usedFallback()).isTrue();

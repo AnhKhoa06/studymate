@@ -227,9 +227,11 @@ public class MatchingAiSearchService {
     }
 
     private String detectSubject(String rawQuery, String normalizedQuery, String matchedFaculty) {
-        List<CatalogSubjectDto> catalogSubjects = academicCatalogService
-                .searchCatalogSubjects(matchedFaculty.isEmpty() ? null : matchedFaculty, null, PageRequest.of(0, 100))
-                .getContent();
+        var catalogPage = academicCatalogService
+                .searchCatalogSubjects(matchedFaculty.isEmpty() ? null : matchedFaculty, null, PageRequest.of(0, 100));
+        List<CatalogSubjectDto> catalogSubjects = (catalogPage != null && catalogPage.getContent() != null)
+                ? catalogPage.getContent()
+                : List.of();
         for (CatalogSubjectDto subject : catalogSubjects) {
             if (subject.subjectCode() != null && !subject.subjectCode().isBlank()
                     && normalizedQuery.contains(normalize(subject.subjectCode()))) {

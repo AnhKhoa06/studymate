@@ -103,7 +103,7 @@ public class MatchingController {
         }
 
         List<CatalogSubjectDto> facultySubjects = facultyFilter.isEmpty()
-                ? safeList(academicCatalogService.searchCatalogSubjects(null, null, PageRequest.of(0, 100)).getContent())
+                ? safePageContent(academicCatalogService.searchCatalogSubjects(null, null, PageRequest.of(0, 100)))
                 : safeList(academicCatalogService.getSubjectsByFacultyName(facultyFilter));
 
         List<ProfileViewDto> candidates = safeList(
@@ -166,7 +166,7 @@ public class MatchingController {
                     : (candidate.faculty() != null ? candidate.faculty() : "");
             List<CatalogSubjectDto> catalogSubjects = !catalogFaculty.isEmpty()
                     ? safeList(academicCatalogService.getSubjectsByFacultyName(catalogFaculty))
-                    : safeList(academicCatalogService.searchCatalogSubjects(null, null, PageRequest.of(0, 100)).getContent());
+                    : safePageContent(academicCatalogService.searchCatalogSubjects(null, null, PageRequest.of(0, 100)));
 
             model.addAttribute("match", match);
             model.addAttribute("leaderGroups", leaderGroups);
@@ -188,9 +188,8 @@ public class MatchingController {
     @ResponseBody
     public List<CatalogSubjectDto> getSubjectsByFaculty(@RequestParam(defaultValue = "") String faculty) {
         if (faculty == null || faculty.isBlank()) {
-            return safeList(academicCatalogService
-                    .searchCatalogSubjects(null, null, PageRequest.of(0, 100))
-                    .getContent());
+            return safePageContent(academicCatalogService
+                    .searchCatalogSubjects(null, null, PageRequest.of(0, 100)));
         }
         return safeList(academicCatalogService.getSubjectsByFacultyName(faculty.trim()));
     }
@@ -295,9 +294,8 @@ public class MatchingController {
                 }
             }
         }
-        List<CatalogSubjectDto> catalogMatches = safeList(academicCatalogService
-                .searchCatalogSubjects(facultyFilter.isEmpty() ? null : facultyFilter, needle, PageRequest.of(0, 10))
-                .getContent());
+        List<CatalogSubjectDto> catalogMatches = safePageContent(academicCatalogService
+                .searchCatalogSubjects(facultyFilter.isEmpty() ? null : facultyFilter, needle, PageRequest.of(0, 10)));
         for (CatalogSubjectDto dto : catalogMatches) {
             String code = dto.subjectCode() != null ? dto.subjectCode().trim() : "";
             String name = dto.subjectName() != null ? dto.subjectName().trim() : "";
@@ -346,6 +344,10 @@ public class MatchingController {
 
     private <T> List<T> safeList(List<T> list) {
         return list != null ? list : List.of();
+    }
+
+    private <T> List<T> safePageContent(Page<T> page) {
+        return page != null && page.getContent() != null ? page.getContent() : List.of();
     }
 
     private Page<MatchResultDto> pageResults(List<MatchResultDto> matches, int requestedPage) {

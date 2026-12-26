@@ -178,7 +178,7 @@ class MatchingControllerTest {
                         .param("aiQuery", "Tìm bạn ôn thi OOP"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("aiPlan"))
-                .andExpect(content().string(containsString("AI phân tích yêu cầu")))
+                .andExpect(content().string(containsString("AI đã hiểu")))
                 .andExpect(content().string(containsString("Ứng viên từ hồ sơ")));
     }
 
