@@ -5,8 +5,13 @@ import com.studymate.group.dto.GroupSummaryDto;
 import com.studymate.group.service.GroupService;
 import com.studymate.room.dto.BookingCreateRequest;
 import com.studymate.room.dto.BookingDto;
+import com.studymate.room.dto.RoomIssueReportRequest;
+import com.studymate.room.dto.RoomSlotDto;
 import com.studymate.room.entity.BookingStatus;
+import com.studymate.room.entity.IssueCategory;
 import com.studymate.room.service.BookingService;
+import com.studymate.room.service.ReputationService;
+import com.studymate.room.service.RoomIssueReportService;
 import com.studymate.room.service.RoomService;
 import com.studymate.room.state.InvalidBookingStateException;
 import jakarta.validation.Valid;
@@ -26,17 +31,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import com.studymate.room.dto.RoomSlotDto;
 import org.springframework.web.bind.annotation.ResponseBody;
-import java.time.format.DateTimeFormatter;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Comparator;
+import java.util.List;
 
 @Controller
 @RequestMapping("/bookings")
@@ -48,13 +52,19 @@ public class StudentBookingController {
     private final BookingService bookingService;
     private final RoomService roomService;
     private final GroupService groupService;
+    private final ReputationService reputationService;
+    private final RoomIssueReportService issueReportService;
 
     public StudentBookingController(BookingService bookingService,
                                     RoomService roomService,
-                                    GroupService groupService) {
+                                    GroupService groupService,
+                                    ReputationService reputationService,
+                                    RoomIssueReportService issueReportService) {
         this.bookingService = bookingService;
         this.roomService = roomService;
         this.groupService = groupService;
+        this.reputationService = reputationService;
+        this.issueReportService = issueReportService;
     }
 
     @GetMapping
@@ -67,6 +77,8 @@ public class StudentBookingController {
                                @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime startTime,
                                @RequestParam(name = "endTime", required = false)
                                @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime endTime,
+                               @RequestParam(name = "checkInId", required = false) Long checkInId,
+                               @RequestParam(name = "code", required = false) String checkInCode,
                                @RequestParam(name = "page", defaultValue = "0") int page,
                                Model model) {
         Long userId = requireCurrentUserId();
@@ -85,6 +97,8 @@ public class StudentBookingController {
             }
             model.addAttribute("bookingForm", form);
         }
+        model.addAttribute("prefillCheckInId", checkInId);
+        model.addAttribute("prefillCheckInCode", checkInCode != null ? checkInCode.trim() : "");
         populateModel(model, userId, status, page);
         return "room/bookings";
     }
@@ -92,8 +106,8 @@ public class StudentBookingController {
     @GetMapping("/room-slots")
     @ResponseBody
     public List<RoomSlotDto> roomSlots(@RequestParam("roomId") Long roomId,
-                                    @RequestParam("date")
-                                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+                                       @RequestParam("date")
+                                       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         DateTimeFormatter hhmm = DateTimeFormatter.ofPattern("HH:mm");
         List<RoomSlotDto> slots = new ArrayList<>();
         bookingService.findDailySchedulesForRooms(List.of(roomId), date)
@@ -120,12 +134,33 @@ public class StudentBookingController {
             } catch (BookingService.BookingConflictException
                      | BookingService.RoomUnavailableException
                      | RoomService.RoomNotFoundException
+                     | ReputationService.LowReputationException
                      | IllegalArgumentException ex) {
                 bindingResult.reject("booking.error", ex.getMessage());
             }
         }
         populateModel(model, userId, null, 0);
         return "room/bookings";
+    }
+
+    @PostMapping("/{id}/check-in")
+    public String checkIn(@PathVariable("id") Long id,
+                          @RequestParam("code") String code,
+                          @RequestParam(name = "status", required = false) BookingStatus status,
+                          @RequestParam(name = "page", defaultValue = "0") int page,
+                          RedirectAttributes redirectAttributes) {
+        Long userId = requireCurrentUserId();
+        try {
+            BookingDto checkedIn = bookingService.checkInByStudent(id, userId, code);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Check-in phòng " + checkedIn.roomCode() + " thành công!");
+        } catch (BookingService.BookingNotFoundException
+                 | InvalidBookingStateException
+                 | IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        addRedirectParams(redirectAttributes, status, page);
+        return "redirect:/bookings";
     }
 
     @PostMapping("/{id}/cancel")
@@ -140,13 +175,7 @@ public class StudentBookingController {
         } catch (BookingService.BookingNotFoundException | InvalidBookingStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-
-        if (status != null) {
-            redirectAttributes.addAttribute("status", status.name());
-        }
-        if (page > 0) {
-            redirectAttributes.addAttribute("page", page);
-        }
+        addRedirectParams(redirectAttributes, status, page);
         return "redirect:/bookings";
     }
 
@@ -161,6 +190,34 @@ public class StudentBookingController {
             redirectAttributes.addFlashAttribute("successMessage",
                     "Đã trả phòng " + completed.roomCode() + " thành công. Phòng hiện đã trống cho nhóm khác.");
         } catch (BookingService.BookingNotFoundException | InvalidBookingStateException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        addRedirectParams(redirectAttributes, status, page);
+        return "redirect:/bookings";
+    }
+
+    @PostMapping("/{id}/issues")
+    public String reportIssue(@PathVariable("id") Long id,
+                              @Valid @ModelAttribute RoomIssueReportRequest issueForm,
+                              BindingResult bindingResult,
+                              @RequestParam(name = "status", required = false) BookingStatus status,
+                              @RequestParam(name = "page", defaultValue = "0") int page,
+                              RedirectAttributes redirectAttributes) {
+        Long userId = requireCurrentUserId();
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getAllErrors().get(0).getDefaultMessage();
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    message != null ? message : "Thông tin báo cáo sự cố không hợp lệ");
+            addRedirectParams(redirectAttributes, status, page);
+            return "redirect:/bookings";
+        }
+        try {
+            issueReportService.createReport(id, userId, issueForm);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã gửi báo cáo sự cố thiết bị tới quản lý phòng.");
+        } catch (BookingService.BookingNotFoundException
+                 | IllegalStateException
+                 | IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         addRedirectParams(redirectAttributes, status, page);
@@ -195,19 +252,26 @@ public class StudentBookingController {
     private void populateModel(Model model, Long userId, BookingStatus status, int page) {
         int safePage = Math.max(0, page);
         Pageable pageable = PageRequest.of(safePage, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<BookingDto> bookingsPage = bookingService.findStudentBookings(userId, status, pageable);
 
-        List<GroupSummaryDto> myLeaderGroups = groupService.getMyGroups(userId, PageRequest.of(0, 50))
-                .getContent()
-                .stream()
+        List<GroupSummaryDto> myGroups = groupService.getMyGroups(userId, PageRequest.of(0, 50)).getContent();
+        List<GroupSummaryDto> myLeaderGroups = myGroups.stream()
                 .filter(g -> userId.equals(g.leaderId()))
                 .toList();
+        List<Long> myGroupIds = myGroups.stream()
+                .map(GroupSummaryDto::id)
+                .toList();
+
+        Page<BookingDto> bookingsPage = bookingService.findStudentAndGroupBookings(
+                userId, myGroupIds, status, pageable);
 
         model.addAttribute("bookingsPage", bookingsPage);
         model.addAttribute("availableRooms", roomService.listAvailableRoomsForSelection());
         model.addAttribute("myLeaderGroups", myLeaderGroups);
         model.addAttribute("statuses", BookingStatus.values());
         model.addAttribute("selectedStatus", status);
+        model.addAttribute("reputationScore", reputationService.getScore(userId));
+        model.addAttribute("reputationLogs", reputationService.getRecentLogs(userId));
+        model.addAttribute("issueCategories", IssueCategory.values());
         model.addAttribute("now", LocalDateTime.now());
     }
 

@@ -1,14 +1,23 @@
 package com.studymate.room.controller;
 
+import com.studymate.common.security.SecurityUtils;
 import com.studymate.room.dto.RoomDto;
 import com.studymate.room.dto.RoomFormRequest;
+import com.studymate.room.dto.RoomImportResultDto;
+import com.studymate.room.dto.RoomIssueReportDto;
 import com.studymate.room.entity.RoomStatus;
+import com.studymate.room.service.RoomImportService;
+import com.studymate.room.service.RoomIssueReportService;
 import com.studymate.room.service.RoomService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,14 +28,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import com.studymate.room.dto.RoomImportResultDto;
-import com.studymate.room.service.RoomImportService;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/manager/rooms")
@@ -36,10 +39,14 @@ public class ManagerRoomController {
 
     private final RoomService roomService;
     private final RoomImportService roomImportService;
+    private final RoomIssueReportService issueReportService;
 
-    public ManagerRoomController(RoomService roomService, RoomImportService roomImportService) {
+    public ManagerRoomController(RoomService roomService,
+                                 RoomImportService roomImportService,
+                                 RoomIssueReportService issueReportService) {
         this.roomService = roomService;
         this.roomImportService = roomImportService;
+        this.issueReportService = issueReportService;
     }
 
     @GetMapping
@@ -56,14 +63,35 @@ public class ManagerRoomController {
         );
 
         Page<RoomDto> roomsPage = roomService.searchRooms(keyword, building, status, pageable);
+        Page<RoomIssueReportDto> issuesPage = issueReportService.listReports(
+                null,
+                null,
+                PageRequest.of(0, 10, Sort.by(Sort.Order.asc("status"), Sort.Order.desc("createdAt")))
+        );
 
         model.addAttribute("roomsPage", roomsPage);
+        model.addAttribute("issuesPage", issuesPage);
+        model.addAttribute("openIssueCount", issueReportService.countOpenReports());
         model.addAttribute("buildings", roomService.listDistinctBuildings());
         model.addAttribute("statuses", RoomStatus.values());
         model.addAttribute("keyword", keyword != null ? keyword.trim() : "");
         model.addAttribute("selectedBuilding", building != null ? building.trim() : "");
         model.addAttribute("selectedStatus", status);
         return "manager/rooms";
+    }
+
+    @PostMapping("/issues/{issueId}/resolve")
+    public String resolveIssue(@PathVariable("issueId") Long issueId,
+                               RedirectAttributes redirectAttributes) {
+        Long managerId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AccessDeniedException("Chưa đăng nhập"));
+        try {
+            issueReportService.resolveReport(issueId, managerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã đánh dấu xử lý báo cáo sự cố.");
+        } catch (RoomIssueReportService.IssueReportNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/manager/rooms";
     }
 
     @PostMapping("/import")

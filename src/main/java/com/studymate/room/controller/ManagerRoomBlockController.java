@@ -35,9 +35,17 @@ public class ManagerRoomBlockController {
     }
 
     @GetMapping
-    public String view(@RequestParam(name = "page", defaultValue = "0") int page, Model model) {
+    public String view(@RequestParam(name = "roomId", required = false) Long roomId,
+                       @RequestParam(name = "reason", required = false) String reason,
+                       @RequestParam(name = "page", defaultValue = "0") int page,
+                       Model model) {
         if (!model.containsAttribute("blockForm")) {
-            model.addAttribute("blockForm", new RoomBlockFormRequest());
+            RoomBlockFormRequest form = new RoomBlockFormRequest();
+            form.setRoomId(roomId);
+            if (reason != null && !reason.isBlank()) {
+                form.setReason(reason.trim());
+            }
+            model.addAttribute("blockForm", form);
         }
         populateModel(model, page);
         return "manager/room-blocks";

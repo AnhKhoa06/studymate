@@ -60,6 +60,15 @@ public class Booking {
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
+    @Column(name = "check_in_code", length = 6)
+    private String checkInCode;
+
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
+    @Column(name = "checked_in_by_user_id")
+    private Long checkedInByUserId;
+
     @Version
     @Column(nullable = false)
     private Long version = 0L;

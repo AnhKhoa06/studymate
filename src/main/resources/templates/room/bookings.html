@@ -19,8 +19,8 @@
             Đặt phòng học cho nhóm
           </h1>
           <p class="admin-header__subtitle">
-            Trưởng nhóm chọn phòng trống và khung giờ phù hợp để gửi yêu cầu đặt
-            phòng.
+            Trưởng nhóm chọn phòng trống (30–180 phút, tối đa 2 đơn đang hoạt động/nhóm).
+            Check-in bằng mã 6 ký tự hoặc QR trong khung [10 phút trước – 15 phút sau giờ bắt đầu].
           </p>
         </div>
         <a th:href="@{/rooms}" class="btn btn--secondary"
@@ -28,8 +28,58 @@
         >
       </div>
 
+      <!-- Diem uy tin dat phong -->
+      <section class="card" style="margin-bottom: var(--space-5)">
+        <div class="admin-header" style="margin-bottom: var(--space-2)">
+          <div>
+            <h2 class="profile-section__title" style="margin-bottom: var(--space-1)">
+              Điểm uy tín đặt phòng
+            </h2>
+            <p class="text-muted" style="font-size: var(--text-sm); margin: 0">
+              Trả phòng đúng hẹn: +2 · Hủy sát giờ (&lt; 30 phút): -5 · Vắng mặt (NO_SHOW): -15.
+              Dưới 50 điểm sẽ bị hạn chế đặt phòng mới.
+            </p>
+          </div>
+          <span
+            class="status-pill"
+            th:style="${reputationScore < 50 ? 'background: var(--status-noshow-bg); color: var(--status-noshow-text); border: 1px solid var(--status-noshow-border); font-weight: 700;' : (reputationScore >= 85 ? 'background: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border); font-weight: 700;' : 'background: var(--status-pending-bg); color: var(--status-pending-text); border: 1px solid var(--status-pending-border); font-weight: 700;')}"
+            th:text="|${reputationScore} / 100 điểm|"
+          ></span>
+        </div>
+
+        <p
+          th:if="${reputationScore < 50}"
+          role="alert"
+          style="
+            margin: var(--space-2) 0 0;
+            padding: var(--space-2) var(--space-3);
+            border-radius: var(--radius-sm);
+            background: var(--status-noshow-bg);
+            color: var(--status-noshow-text);
+            border: 1px solid var(--status-noshow-border);
+            font-size: var(--text-sm);
+          "
+        >
+          Cảnh báo: Điểm uy tín dưới 50 nên tài khoản tạm thời bị hạn chế đặt phòng mới.
+        </p>
+
+        <details th:if="${!#lists.isEmpty(reputationLogs)}" style="margin-top: var(--space-3)">
+          <summary style="cursor: pointer; font-size: var(--text-sm); color: var(--primary)">
+            Xem lịch sử biến động điểm uy tín gần đây
+          </summary>
+          <ul style="margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--text-sm)">
+            <li th:each="log : ${reputationLogs}">
+              <span th:text="${#temporals.format(log.createdAt, 'dd/MM HH:mm')}"></span>:
+              <strong th:text="${log.delta >= 0 ? '+' + log.delta : log.delta}"></strong>
+              — <span th:text="${log.reason}"></span>
+              (<span th:text="|Còn ${log.scoreAfter}/100|"></span>)
+            </li>
+          </ul>
+        </details>
+      </section>
+
       <!-- Form gui yeu cau dat phong -->
-      <section class="card">
+      <section class="card" style="margin-bottom: var(--space-5)">
         <h2 class="profile-section__title">Tạo yêu cầu đặt phòng mới</h2>
         <form
           th:action="@{/bookings}"
@@ -187,17 +237,17 @@
           </div>
 
           <div class="modal-card__actions">
-            <button type="submit" class="btn btn--primary">
+            <button type="submit" class="btn btn--primary" th:disabled="${reputationScore < 50}">
               Gửi yêu cầu đặt phòng
             </button>
           </div>
         </form>
       </section>
 
-      <!-- Danh sach yeu cau dat phong cua sinh vien -->
+      <!-- Danh sach yeu cau dat phong cua sinh vien va nhom -->
       <section class="card data-table-card">
         <div class="admin-header">
-          <h2 class="profile-section__title">Lịch đặt phòng của bạn</h2>
+          <h2 class="profile-section__title">Lịch đặt phòng của bạn &amp; nhóm</h2>
           <form th:action="@{/bookings}" method="get" class="inline-form">
             <select
               class="form-field__input form-field__input--compact"
@@ -225,36 +275,84 @@
                 <th>Phòng</th>
                 <th>Nhóm</th>
                 <th>Khung giờ</th>
-                <th>Mục đích</th>
                 <th>Trạng thái</th>
-                <th>Ghi chú</th>
+                <th>Check-in / Ghi chú</th>
                 <th class="data-table__col-actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               <tr th:each="b : ${bookingsPage.content}">
-                <td th:text="|${b.roomCode} (${b.roomBuilding})|"></td>
-                <td
-                  th:text="${b.groupName != null ? b.groupName : 'Nhóm #' + b.groupId}"
-                ></td>
+                <td>
+                  <strong th:text="${b.roomCode}"></strong>
+                  <div class="text-muted" style="font-size: var(--text-xs)" th:text="${b.roomBuilding}"></div>
+                </td>
+                <td>
+                  <span th:text="${b.groupName != null ? b.groupName : 'Nhóm #' + b.groupId}"></span>
+                  <div class="text-muted" style="font-size: var(--text-xs)"
+                       th:text="${#strings.isEmpty(b.purpose) ? '' : b.purpose}"></div>
+                </td>
                 <td
                   th:text="|${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')} - ${#temporals.format(b.endTime, 'HH:mm')}|"
-                ></td>
-                <td
-                  th:text="${#strings.isEmpty(b.purpose) ? 'Không có' : b.purpose}"
                 ></td>
                 <td>
                   <span
                     class="status-pill"
+                    th:style="${b.status.name() == 'PENDING' ? 'background: var(--status-pending-bg); color: var(--status-pending-text); border: 1px solid var(--status-pending-border);' : (b.status.name() == 'APPROVED' ? 'background: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border);' : (b.status.name() == 'CHECKED_IN' ? 'background: var(--status-checkin-bg); color: var(--status-checkin-text); border: 1px solid var(--status-checkin-border);' : (b.status.name() == 'NO_SHOW' or b.status.name() == 'REJECTED' ? 'background: var(--status-noshow-bg); color: var(--status-noshow-text); border: 1px solid var(--status-noshow-border);' : 'background: var(--status-cancelled-bg); color: var(--status-cancelled-text); border: 1px solid var(--status-cancelled-border);')))}"
                     th:text="${b.status.displayName}"
                   ></span>
                 </td>
-                <td
-                  th:text="${!#strings.isEmpty(b.rejectionReason) ? b.rejectionReason : ''}"
-                ></td>
+                <td>
+                  <!-- Ma 6 so + QR khi APPROVED -->
+                  <div th:if="${b.status.name() == 'APPROVED' and !#strings.isEmpty(b.checkInCode)}">
+                    <div style="font-size: var(--text-sm)">
+                      Mã check-in: <strong th:text="${b.checkInCode}"></strong>
+                    </div>
+                    <div
+                      th:attr="data-qr-path=@{/bookings(checkInId=${b.id}, code=${b.checkInCode})}"
+                      style="margin-top: 6px"
+                    ></div>
+                  </div>
+                  <div
+                    class="text-muted"
+                    style="font-size: var(--text-xs)"
+                    th:if="${b.checkedInAt != null}"
+                    th:text="|Check-in lúc ${#temporals.format(b.checkedInAt, 'HH:mm dd/MM')}|"
+                  ></div>
+                  <div
+                    class="text-muted"
+                    style="font-size: var(--text-xs)"
+                    th:if="${!#strings.isEmpty(b.rejectionReason)}"
+                    th:text="${b.rejectionReason}"
+                  ></div>
+                </td>
                 <td class="data-table__col-actions">
-                  <div class="table-actions">
-                    <!-- Nut Huy: chi khi PENDING hoac APPROVED ma chua toi gio hoc -->
+                  <div class="table-actions" style="flex-wrap: wrap">
+                    <!-- Check-in cho don APPROVED trong khung [startTime - 10m, startTime + 15m] -->
+                    <form
+                      th:if="${b.status.name() == 'APPROVED' and !now.isBefore(b.startTime.minusMinutes(10)) and !now.isAfter(b.startTime.plusMinutes(15))}"
+                      th:action="@{/bookings/{id}/check-in(id=${b.id})}"
+                      method="post"
+                      class="inline-form"
+                    >
+                      <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}" />
+                      <input type="hidden" name="page" th:value="${bookingsPage.number}" />
+                      <input
+                        class="form-field__input form-field__input--compact"
+                        type="text"
+                        name="code"
+                        maxlength="6"
+                        required
+                        placeholder="Mã 6 ký tự"
+                        aria-label="Mã check-in 6 ký tự"
+                        th:value="${prefillCheckInId != null and prefillCheckInId == b.id ? prefillCheckInCode : ''}"
+                        style="width: 110px; text-transform: uppercase"
+                      />
+                      <button type="submit" class="btn btn--primary btn--sm">
+                        Check-in
+                      </button>
+                    </form>
+
+                    <!-- Nut Huy: khi PENDING hoac APPROVED ma chua toi gio hoc -->
                     <form
                       th:if="${b.status.name() == 'PENDING' or (b.status.name() == 'APPROVED' and b.startTime.isAfter(now))}"
                       th:action="@{/bookings/{id}/cancel(id=${b.id})}"
@@ -263,80 +361,70 @@
                       data-confirm-title="Hủy yêu cầu đặt phòng"
                       th:attr="data-confirm=|Bạn có chắc chắn muốn hủy yêu cầu đặt phòng ${b.roomCode} (${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')})?|"
                     >
-                      <input
-                        type="hidden"
-                        name="status"
-                        th:value="${selectedStatus != null ? selectedStatus.name() : ''}"
-                      />
-                      <input
-                        type="hidden"
-                        name="page"
-                        th:value="${bookingsPage.number}"
-                      />
-                      <button
-                        type="submit"
-                        class="btn btn--danger-outline btn--sm"
-                      >
+                      <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}" />
+                      <input type="hidden" name="page" th:value="${bookingsPage.number}" />
+                      <button type="submit" class="btn btn--danger-outline btn--sm">
                         Hủy
                       </button>
                     </form>
 
-                    <!-- Nut Tra phong: chi bam duoc khi da duyet va da toi gio bat dau hoc -->
+                    <!-- Nut Tra phong: chi khi CHECKED_IN -->
                     <form
-                      th:if="${b.status.name() == 'APPROVED' and !b.startTime.isAfter(now)}"
+                      th:if="${b.status.name() == 'CHECKED_IN'}"
                       th:action="@{/bookings/{id}/complete(id=${b.id})}"
                       method="post"
                       class="inline-form"
                       data-confirm-title="Xác nhận trả phòng"
-                      th:attr="data-confirm=|Nhóm đã học xong và hoàn trả phòng ${b.roomCode} cho các ca tiếp theo?|"
+                      th:attr="data-confirm=|Nhóm đã học xong và hoàn trả phòng ${b.roomCode} (+2 điểm uy tín nếu đúng hẹn)?|"
                     >
-                      <input
-                        type="hidden"
-                        name="status"
-                        th:value="${selectedStatus != null ? selectedStatus.name() : ''}"
-                      />
-                      <input
-                        type="hidden"
-                        name="page"
-                        th:value="${bookingsPage.number}"
-                      />
+                      <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}" />
+                      <input type="hidden" name="page" th:value="${bookingsPage.number}" />
                       <button type="submit" class="btn btn--primary btn--sm">
                         Trả phòng
                       </button>
                     </form>
-                    <button
-                      th:if="${b.status.name() == 'APPROVED' and b.startTime.isAfter(now)}"
-                      type="button"
-                      class="btn btn--secondary btn--sm"
-                      disabled
-                      title="Chỉ bấm được khi đã tới giờ bắt đầu học"
-                    >
-                      Trả phòng
-                    </button>
+
+                    <!-- Bao cao su co sau khi CHECKED_IN hoac COMPLETED -->
+                    <details th:if="${b.status.name() == 'CHECKED_IN' or b.status.name() == 'COMPLETED'}">
+                      <summary class="btn btn--secondary btn--sm" style="cursor: pointer">
+                        Báo sự cố
+                      </summary>
+                      <form
+                        th:action="@{/bookings/{id}/issues(id=${b.id})}"
+                        method="post"
+                        style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 220px"
+                      >
+                        <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}" />
+                        <input type="hidden" name="page" th:value="${bookingsPage.number}" />
+                        <select class="form-field__input form-field__input--compact" name="category" required>
+                          <option th:each="cat : ${issueCategories}" th:value="${cat.name()}" th:text="${cat.displayName}"></option>
+                        </select>
+                        <input
+                          class="form-field__input form-field__input--compact"
+                          type="text"
+                          name="description"
+                          required
+                          maxlength="500"
+                          placeholder="Mô tả thiết bị hỏng..."
+                        />
+                        <button type="submit" class="btn btn--primary btn--sm">
+                          Gửi báo cáo
+                        </button>
+                      </form>
+                    </details>
 
                     <!-- Nut Xoa lich su: voi don da ket thuc -->
                     <form
-                      th:if="${b.status.name() == 'CANCELLED' or b.status.name() == 'REJECTED' or b.status.name() == 'COMPLETED'}"
+                      th:if="${b.status.name() == 'CANCELLED' or b.status.name() == 'REJECTED' or b.status.name() == 'COMPLETED' or b.status.name() == 'NO_SHOW'}"
                       th:action="@{/bookings/{id}/delete(id=${b.id})}"
                       method="post"
                       class="inline-form"
                       data-confirm-title="Xóa lịch sử đặt phòng"
                       th:attr="data-confirm=|Bạn có chắc chắn muốn xóa lịch sử đặt phòng ${b.roomCode} (${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')})?|"
                     >
-                      <input
-                        type="hidden"
-                        name="status"
-                        th:value="${selectedStatus != null ? selectedStatus.name() : ''}"
-                      />
-                      <input
-                        type="hidden"
-                        name="page"
-                        th:value="${bookingsPage.number}"
-                      />
-                      <button
-                        type="submit"
-                        class="btn btn--danger-outline btn--sm"
-                      >
+                      <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}" />
+                      <input type="hidden" name="page" th:value="${bookingsPage.number}" />
+                      <button type="submit" class="btn btn--danger-outline btn--sm">
                         Xóa
                       </button>
                     </form>
@@ -370,6 +458,7 @@
           >
         </div>
         <script th:src="@{/js/booking-slots.js}" defer></script>
+        <script th:src="@{/js/booking-qr.js}" defer></script>
       </section>
     </div>
   </body>
