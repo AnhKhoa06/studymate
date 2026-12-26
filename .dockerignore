@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vscode
+.idea
+.agents
+target
+uploads
+docs
+README.md
+*.log
+.env
+.env.*
+src/main/resources/application-local.properties

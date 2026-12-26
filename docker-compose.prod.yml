@@ -1,0 +1,79 @@
+services:
+  studymate-mysql:
+    image: mysql:8.0
+    container_name: studymate-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: studymate_oop
+      MYSQL_USER: ${DB_USERNAME:-studymate}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+07:00
+    volumes:
+      - studymate_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - studymate_net
+
+  studymate-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studymate-app
+    restart: unless-stopped
+    depends_on:
+      studymate-mysql:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      DB_USERNAME: ${DB_USERNAME:-studymate}
+      DB_PASSWORD: ${DB_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LLM_MODEL: ${GEMINI_LLM_MODEL:-gemini-2.5-flash-lite}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@nckh-qnu.me}
+    volumes:
+      - studymate_uploads:/app/uploads
+    networks:
+      - studymate_net
+
+  studymate-caddy:
+    image: caddy:2-alpine
+    container_name: studymate-caddy
+    restart: unless-stopped
+    depends_on:
+      - studymate-app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-studymate.nckh-qnu.me}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - studymate_caddy_data:/data
+      - studymate_caddy_config:/config
+    networks:
+      - studymate_net
+
+volumes:
+  studymate_mysql_data:
+  studymate_uploads:
+  studymate_caddy_data:
+  studymate_caddy_config:
+
+networks:
+  studymate_net:
+    driver: bridge

@@ -1,0 +1,6 @@
+{$DOMAIN} {
+    encode zstd gzip
+
+    # WebSocket STOMP (/ws) va toan bo ung dung Spring Boot
+    reverse_proxy studymate-app:8080
+}
