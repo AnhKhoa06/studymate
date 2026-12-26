@@ -2,6 +2,7 @@ package com.studymate.user.service;
 
 import com.studymate.user.dto.AiHistoryDto;
 import com.studymate.user.dto.AssistantResponseDto;
+import com.studymate.user.dto.StructuredChecklistDto;
 import com.studymate.user.entity.AiRequest;
 import com.studymate.user.entity.AiRequestType;
 import com.studymate.user.repository.AiRequestRepository;
@@ -13,11 +14,17 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class AssistantService {
@@ -25,6 +32,8 @@ public class AssistantService {
     private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
     private static final String GEMINI_API_URL =
             "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+    private static final Pattern CHECKLIST_LINE_PREFIX =
+            Pattern.compile("^(?:[-*•]+\\s*(?:\\[[ xX]\\]\\s*)?|\\d+[.)]\\s*)");
 
     private final AiRequestRepository aiRequestRepository;
     private final RestClient restClient;
@@ -44,7 +53,7 @@ public class AssistantService {
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
-        requestFactory.setReadTimeout(Duration.ofSeconds(10));
+        requestFactory.setReadTimeout(Duration.ofSeconds(15));
         this.restClient = RestClient.builder()
                 .requestFactory(requestFactory)
                 .build();
@@ -56,8 +65,13 @@ public class AssistantService {
             throw new IllegalArgumentException("Vui lòng nhập câu hỏi cho trợ lý AI");
         }
         String cleanQuestion = question.trim();
-        String prompt = "Bạn là trợ lý học tập StudyMate cho sinh viên đại học Việt Nam. "
-                + "Hãy trả lời ngắn gọn, thực tế bằng tiếng Việt cho câu hỏi sau:\n" + cleanQuestion;
+        String prompt = "Bạn là trợ lý học tập StudyMate cho sinh viên đại học Việt Nam.\n"
+                + "QUY TẮC BẮT BUỘC:\n"
+                + "- CHỈ trả lời câu hỏi về lập kế hoạch học tập, ôn thi, phân chia công việc nhóm, tìm bạn học hoặc sử dụng StudyMate.\n"
+                + "- Nếu câu hỏi nằm ngoài phạm vi học tập/StudyMate, từ chối ngắn gọn và hướng dẫn quay lại chủ đề học tập.\n"
+                + "- Không bịa dữ liệu phòng học hay lịch cá nhân.\n"
+                + "- Trả lời ngắn gọn, thực tế, có gạch đầu dòng rõ ràng bằng tiếng Việt.\n"
+                + "Câu hỏi: " + cleanQuestion;
 
         return executeWithGuard(
                 userId,
@@ -99,25 +113,89 @@ public class AssistantService {
     public AssistantResponseDto summarizeChatToChecklist(Long userId,
                                                          String groupName,
                                                          List<String> messages) {
-        if (messages == null || messages.isEmpty()) {
+        StructuredChecklistDto structured = extractStructuredChecklist(userId, groupName, messages);
+        return new AssistantResponseDto(
+                AiRequestType.CHAT_CHECKLIST,
+                structured.rawMarkdown(),
+                structured.fallbackUsed(),
+                structured.rateLimited(),
+                structured.createdAt()
+        );
+    }
+
+    // Hop dong Giai doan 4 cho module Nhom/Chat (Huy): tra danh sach muc checklist co cau truc de nguoi dung chinh sua truoc khi luu
+    @Transactional
+    public StructuredChecklistDto extractStructuredChecklist(Long userId,
+                                                             String groupName,
+                                                             List<String> messages) {
+        if (messages == null || messages.stream().noneMatch(m -> m != null && !m.isBlank())) {
             throw new IllegalArgumentException("Chưa có nội dung tin nhắn để tóm tắt");
         }
         String safeGroup = (groupName == null || groupName.isBlank()) ? "Nhóm học" : groupName.trim();
-        String joined = String.join("\n", messages.stream()
+        List<String> cleanMessages = messages.stream()
                 .filter(m -> m != null && !m.isBlank())
+                .map(String::trim)
                 .limit(40)
-                .toList());
+                .toList();
+        String joined = String.join("\n", cleanMessages);
 
         String prompt = "Hãy tóm tắt đoạn trao đổi của nhóm '" + safeGroup + "' thành checklist việc cần chuẩn bị "
-                + "cho buổi học sắp tới (dạng gạch đầu dòng '- [ ] ...', tối đa 6 mục, tiếng Việt):\n" + joined;
+                + "cho buổi học sắp tới. CHỈ trả về các dòng dạng '- [ ] Nội dung công việc (người phụ trách nếu có)', "
+                + "tối đa 6 mục, ngắn gọn bằng tiếng Việt, không viết lời mở đầu hay kết luận:\n" + joined;
 
-        return executeWithGuard(
+        AssistantResponseDto response = executeWithGuard(
                 userId,
                 AiRequestType.CHAT_CHECKLIST,
                 summarize("Tóm tắt chat nhóm " + safeGroup),
                 prompt,
-                () -> buildChecklistFallback(safeGroup, messages)
+                () -> buildChecklistFallback(safeGroup, cleanMessages)
         );
+
+        List<String> parsedItems = parseChecklistItems(response.answer(), cleanMessages);
+        return new StructuredChecklistDto(
+                safeGroup,
+                parsedItems,
+                response.answer(),
+                response.fallbackUsed(),
+                response.rateLimited(),
+                response.createdAt()
+        );
+    }
+
+    public List<String> parseChecklistItems(String rawText, List<String> fallbackMessages) {
+        Set<String> items = new LinkedHashSet<>();
+        if (rawText != null && !rawText.isBlank()) {
+            String[] lines = rawText.split("\\r?\\n");
+            for (String line : lines) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()
+                        || trimmed.startsWith("[Đã đạt giới hạn")
+                        || trimmed.startsWith("Checklist chuẩn bị")) {
+                    continue;
+                }
+                Matcher prefixMatcher = CHECKLIST_LINE_PREFIX.matcher(trimmed);
+                boolean looksLikeItem = prefixMatcher.find();
+                String cleaned = looksLikeItem ? trimmed.substring(prefixMatcher.end()).trim() : trimmed;
+                if (cleaned.length() >= 3 && (looksLikeItem || lines.length <= 6)) {
+                    items.add(summarize(cleaned));
+                }
+                if (items.size() >= 8) {
+                    break;
+                }
+            }
+        }
+        if (items.isEmpty() && fallbackMessages != null) {
+            for (String msg : fallbackMessages) {
+                if (msg != null && !msg.isBlank()) {
+                    items.add(summarize(msg));
+                }
+                if (items.size() >= 5) {
+                    break;
+                }
+            }
+            items.add("Xác nhận lại giờ họp và phòng học trước khi bắt đầu.");
+        }
+        return new ArrayList<>(items);
     }
 
     @Transactional
@@ -127,6 +205,22 @@ public class AssistantService {
                                           String prompt,
                                           java.util.function.Supplier<String> fallbackSupplier) {
         return executeWithGuard(userId, type, summarize(promptSummary), prompt, fallbackSupplier);
+    }
+
+    /**
+     * Gọi LLM cho bước phụ (trích xuất JSON tham số hoặc phân loại ý định câu mơ hồ)
+     * mà không tính trùng thêm lượt rate-limit; trả về null nếu chưa có API key, vượt ngưỡng hoặc lỗi.
+     */
+    @Transactional(readOnly = true)
+    public String tryCallLlmIfAllowed(Long userId, String prompt) {
+        if (userId == null || prompt == null || prompt.isBlank() || apiKey.isEmpty()) {
+            return null;
+        }
+        long recentCount = aiRequestRepository.countByUserIdAndCreatedAtAfter(userId, LocalDateTime.now().minusHours(1));
+        if (recentCount >= rateLimitPerHour) {
+            return null;
+        }
+        return tryCallLlm(prompt);
     }
 
     @Transactional(readOnly = true)
@@ -223,9 +317,15 @@ public class AssistantService {
                 return text.trim();
             }
             return null;
+        } catch (RestClientResponseException ex) {
+            // Khong in API key hay chi tiet nhay cam ra log, chi ghi ma trang thai HTTP de de chan doan model/quota
+            log.warn("Goi API LLM that bai (HTTP {}, model={}), chuyen sang phuong an du phong",
+                    ex.getStatusCode().value(), model);
+            return null;
         } catch (Exception ex) {
             // Khong in API key hay chi tiet nhay cam ra log
-            log.warn("Goi API LLM that bai, chuyen sang phuong an du phong: {}", ex.getClass().getSimpleName());
+            log.warn("Goi API LLM that bai ({}, model={}), chuyen sang phuong an du phong",
+                    ex.getClass().getSimpleName(), model);
             return null;
         }
     }

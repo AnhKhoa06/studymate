@@ -11,28 +11,29 @@
         <!-- Banner chao sinh vien -->
         <div class="home-hero">
           <div class="home-hero__main">
-            <span class="home-hero__greeting">XIN CHÀO</span>
-            <div class="home-hero__header">
-              <h1
-                class="home-hero__title"
-                th:text="${fullName != null ? fullName : 'Sinh viên'}"
-              >
-                Sinh viên
-              </h1>
-              <span class="badge badge--surface">Sinh viên</span>
+            <div class="home-hero__intro">
+              <div class="home-hero__header">
+                <h1 class="home-hero__title">
+                  Xin chào,
+                  <span th:text="${fullName != null ? fullName : 'Sinh viên'}"
+                    >Sinh viên</span
+                  >
+                </h1>
+                <span class="badge badge--surface">Sinh viên</span>
+              </div>
+              <p class="home-hero__tagline">
+                Tìm bạn học, lập nhóm và giữ phòng học trong một nơi.
+              </p>
             </div>
-            <p class="home-hero__tagline">
-              Tìm bạn học, lập nhóm và giữ phòng học trong một nơi.
-            </p>
             <div class="home-hero__actions">
               <a th:href="@{/matching}" class="btn btn--hero-primary">
-                <svg class="icon" aria-hidden="true">
+                <svg class="icon icon--sm" aria-hidden="true">
                   <use href="#icon-magnifying-glass" />
                 </svg>
                 <span>Tìm bạn học</span>
               </a>
               <a th:href="@{/bookings}" class="btn btn--hero-secondary">
-                <svg class="icon" aria-hidden="true">
+                <svg class="icon icon--sm" aria-hidden="true">
                   <use href="#icon-calendar-blank" />
                 </svg>
                 <span>Đặt phòng</span>
@@ -44,7 +45,7 @@
                 aria-expanded="false"
                 aria-controls="assistantWidget"
               >
-                <svg class="icon" aria-hidden="true">
+                <svg class="icon icon--sm" aria-hidden="true">
                   <use href="#icon-sparkles" />
                 </svg>
                 <span>Trợ lý AI</span>
@@ -59,7 +60,7 @@
             th:if="${miniWeeklySchedule != null}"
           >
             <div class="mini-tkb__head">
-              <div>
+              <div class="mini-tkb__head-left">
                 <h2
                   class="mini-tkb__title"
                   th:text="${miniScheduleTitle != null ? miniScheduleTitle : 'Lịch tuần này'}"
@@ -68,7 +69,7 @@
                 </h2>
                 <p
                   class="mini-tkb__range"
-                  th:text="|${#temporals.format(miniWeeklySchedule.weekStart(), 'dd/MM')} - ${#temporals.format(miniWeeklySchedule.weekEnd(), 'dd/MM/yyyy')}|"
+                  th:text="|${#temporals.format(miniWeeklySchedule.weekStart(), 'dd/MM')} – ${#temporals.format(miniWeeklySchedule.weekEnd(), 'dd/MM/yyyy')}|"
                 ></p>
               </div>
               <div class="mini-tkb__actions">
@@ -334,6 +335,7 @@
               <p class="empty-state__desc">
                 Lịch họp nhóm và phòng học đã đặt sẽ xuất hiện tại đây.
               </p>
+              <a th:href="@{/bookings}" class="btn btn--secondary btn--sm" style="margin-top: 6px;">Đặt phòng ngay</a>
             </div>
           </div>
 
@@ -637,8 +639,9 @@
         class="assistant-widget"
         role="dialog"
         aria-label="Trợ lý học tập AI"
+        data-assistant-root
         hidden
-        th:attr="data-user-initial=${fullName != null and !#strings.isEmpty(fullName) ? #strings.toUpperCase(#strings.substring(fullName, 0, 1)) : 'B'}"
+        th:attr="data-user-initial=${fullName != null and !#strings.isEmpty(fullName) ? #strings.toUpperCase(#strings.substring(fullName, 0, 1)) : 'B'},data-user-key=${#authentication != null ? #authentication.name : 'guest'}"
       >
         <div class="assistant-widget__header">
           <div class="assistant-widget__title-wrap">
@@ -647,26 +650,49 @@
             </svg>
             <h2 class="assistant-widget__title">Trợ lý học tập AI</h2>
           </div>
-          <button
-            type="button"
-            id="assistantCloseBtn"
-            class="assistant-widget__close"
-            aria-label="Đóng trợ lý AI"
-            title="Thu gọn"
-          >
-            <svg
-              class="icon icon--sm"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div style="display: inline-flex; align-items: center; gap: 4px;">
+            <button
+              type="button"
+              id="assistantResetBtn"
+              class="assistant-widget__close"
+              aria-label="Làm mới cuộc trò chuyện"
+              title="Làm mới phiên chat"
             >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+              <svg
+                class="icon icon--xs"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="assistantCloseBtn"
+              class="assistant-widget__close"
+              aria-label="Đóng trợ lý AI"
+              title="Thu gọn"
+            >
+              <svg
+                class="icon icon--sm"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <section class="card assistant-shell assistant-shell--widget">
@@ -682,7 +708,7 @@
                 </svg>
               </span>
               <div class="assistant-msg__bubble assistant-msg__bubble--ai">
-                <p class="assistant-msg__text">Xin chào! Mình là trợ lý học tập StudyMate. Bạn có thể hỏi kế hoạch ôn thi, phân chia công việc nhóm, hoặc bấm chọn một gợi ý bên dưới để gửi ngay.</p>
+                <p class="assistant-msg__text">Xin chào! Mình là trợ lý StudyMate kết nối dữ liệu thật. Bạn có thể hỏi tìm phòng trống, xem lịch tuần, tìm bạn học, lập lộ trình ôn thi hoặc tóm tắt chat thành checklist.</p>
               </div>
             </div>
           </div>
@@ -692,16 +718,26 @@
               type="button"
               class="assistant-chip"
               data-preset-mode="ask"
-              data-preset-prompt="Nhóm 4 bạn ôn thi môn Lập trình hướng đối tượng trong 2 giờ nên chia lộ trình như thế nào?"
+              data-preset-prompt="Chiều mai từ 14h đến 16h còn phòng nào cho 6 người có máy chiếu không?"
               title="Bấm để gửi ngay"
             >
               <svg class="icon icon--xs" aria-hidden="true">
-                <use href="#icon-sparkles" />
+                <use href="#icon-calendar-blank" />
               </svg>
-              <span
-                >Nhóm 4 bạn ôn thi môn Lập trình hướng đối tượng trong 2 giờ nên
-                chia lộ trình như thế nào?</span
-              >
+              <span>Phòng trống chiều mai 14h–16h (6 chỗ, máy chiếu)</span>
+            </button>
+
+            <button
+              type="button"
+              class="assistant-chip"
+              data-preset-mode="ask"
+              data-preset-prompt="Tuần này mình có lịch học nhóm nào?"
+              title="Bấm để gửi ngay"
+            >
+              <svg class="icon icon--xs" aria-hidden="true">
+                <use href="#icon-clock" />
+              </svg>
+              <span>Lịch học nhóm tuần này của mình</span>
             </button>
 
             <button
@@ -715,7 +751,7 @@
               <svg class="icon icon--xs" aria-hidden="true">
                 <use href="#icon-check" />
               </svg>
-              <span>Tóm tắt chat Nhóm OOP - D22 thành checklist buổi học</span>
+              <span>Tóm tắt chat Nhóm OOP - D22 thành checklist</span>
             </button>
           </div>
 
@@ -732,7 +768,7 @@
                 role="tab"
                 aria-selected="true"
               >
-                Hỏi đáp học tập
+                Hỏi đáp StudyMate
               </button>
               <button
                 type="button"
@@ -750,7 +786,7 @@
               method="post"
               id="assistantComposerForm"
               class="assistant-composer"
-              th:attr="data-ask-api=@{/assistant/api/ask},data-checklist-api=@{/assistant/api/checklist}"
+              th:attr="data-ask-api=@{/assistant/api/ask},data-checklist-api=@{/assistant/api/checklist},data-refine-rooms-api=@{/assistant/api/refine-rooms},data-refine-partners-api=@{/assistant/api/refine-partners}"
             >
               <div
                 class="assistant-composer__group-row"
@@ -796,333 +832,7 @@
         </section>
       </aside>
 
-      <script>
-        (function () {
-          "use strict";
-          var toggleBtn = document.getElementById("assistantToggleBtn");
-          var closeBtn = document.getElementById("assistantCloseBtn");
-          var widget = document.getElementById("assistantWidget");
-          var chatStream = document.getElementById("assistantChatStream");
-          var form = document.getElementById("assistantComposerForm");
-          var promptInput = document.getElementById("assistantPromptInput");
-          var sendBtn = document.getElementById("assistantSendBtn");
-          var groupRow = document.getElementById("assistantGroupRow");
-          var groupInput = document.getElementById("groupNameInput");
-
-          if (
-            !toggleBtn ||
-            !widget ||
-            !chatStream ||
-            !form ||
-            !promptInput ||
-            !sendBtn
-          )
-            return;
-
-          var userInitial = widget.getAttribute("data-user-initial") || "B";
-          var modeButtons = widget.querySelectorAll(".assistant-mode-btn");
-          var presetButtons = widget.querySelectorAll(".assistant-chip");
-          var currentMode = "ask";
-          var isSending = false;
-
-          function scrollToBottom() {
-            chatStream.scrollTop = chatStream.scrollHeight;
-          }
-
-          function openWidget() {
-            widget.removeAttribute("hidden");
-            toggleBtn.setAttribute("aria-expanded", "true");
-            autoResizeTextarea();
-            scrollToBottom();
-            promptInput.focus();
-          }
-
-          function closeWidget() {
-            widget.setAttribute("hidden", "");
-            toggleBtn.setAttribute("aria-expanded", "false");
-          }
-
-          toggleBtn.addEventListener("click", function () {
-            if (widget.hasAttribute("hidden")) {
-              openWidget();
-            } else {
-              closeWidget();
-            }
-          });
-
-          if (closeBtn) {
-            closeBtn.addEventListener("click", closeWidget);
-          }
-
-          widget.addEventListener("keydown", function (e) {
-            if (e.key === "Escape") {
-              closeWidget();
-              toggleBtn.focus();
-            }
-          });
-
-          function syncSendButton() {
-            var hasContent = promptInput.value.trim().length > 0;
-            sendBtn.disabled = isSending || !hasContent;
-            sendBtn.title = hasContent
-              ? "Gửi tin nhắn"
-              : "Nhập nội dung để gửi";
-          }
-
-          function autoResizeTextarea() {
-            promptInput.style.height = "auto";
-            var nextHeight = Math.min(
-              Math.max(promptInput.scrollHeight, 40),
-              112,
-            );
-            promptInput.style.height = nextHeight + "px";
-            promptInput.style.overflowY =
-              promptInput.scrollHeight > 112 ? "auto" : "hidden";
-          }
-
-          function setMode(mode) {
-            currentMode = mode === "checklist" ? "checklist" : "ask";
-            modeButtons.forEach(function (b) {
-              var active = b.getAttribute("data-mode") === currentMode;
-              b.classList.toggle("is-active", active);
-              b.setAttribute("aria-selected", active ? "true" : "false");
-            });
-
-            if (currentMode === "checklist") {
-              promptInput.setAttribute("name", "chatContent");
-              promptInput.setAttribute(
-                "placeholder",
-                "Dán nội dung chat nhóm (mỗi dòng 1 ý)...",
-              );
-              if (groupRow) groupRow.removeAttribute("hidden");
-              if (groupInput) groupInput.disabled = false;
-            } else {
-              promptInput.setAttribute("name", "question");
-              promptInput.setAttribute(
-                "placeholder",
-                "Nhập câu hỏi học tập... (Enter gửi)",
-              );
-              if (groupRow) groupRow.setAttribute("hidden", "");
-              if (groupInput) groupInput.disabled = true;
-            }
-            autoResizeTextarea();
-          }
-
-          function formatTime(date) {
-            var hh = String(date.getHours()).padStart(2, "0");
-            var mm = String(date.getMinutes()).padStart(2, "0");
-            return hh + ":" + mm;
-          }
-
-          function appendUserMessage(text, modeLabel) {
-            var row = document.createElement("div");
-            row.className = "assistant-msg assistant-msg--user";
-
-            var bubble = document.createElement("div");
-            bubble.className =
-              "assistant-msg__bubble assistant-msg__bubble--user";
-
-            var pre = document.createElement("pre");
-            pre.className = "assistant-msg__text";
-            pre.textContent = text;
-
-            var meta = document.createElement("div");
-            meta.className = "assistant-msg__meta assistant-msg__meta--user";
-            meta.textContent = modeLabel + " · " + formatTime(new Date());
-
-            bubble.appendChild(pre);
-            bubble.appendChild(meta);
-
-            var avatar = document.createElement("span");
-            avatar.className =
-              "assistant-msg__avatar assistant-msg__avatar--user";
-            avatar.setAttribute("aria-label", "Bạn");
-            avatar.textContent = userInitial;
-
-            row.appendChild(bubble);
-            row.appendChild(avatar);
-            chatStream.appendChild(row);
-            scrollToBottom();
-          }
-
-          function appendAiLoadingBubble() {
-            var row = document.createElement("div");
-            row.className = "assistant-msg assistant-msg--ai";
-
-            var avatar = document.createElement("span");
-            avatar.className =
-              "assistant-msg__avatar assistant-msg__avatar--ai";
-            avatar.setAttribute("aria-label", "Trợ lý AI");
-            avatar.innerHTML =
-              '<svg class="icon icon--sm" aria-hidden="true"><use href="#icon-sparkles"/></svg>';
-
-            var bubble = document.createElement("div");
-            bubble.className =
-              "assistant-msg__bubble assistant-msg__bubble--ai assistant-msg__bubble--loading";
-            bubble.innerHTML =
-              '<div class="assistant-typing" aria-label="AI đang suy nghĩ">' +
-              "<span></span><span></span><span></span>" +
-              "</div>";
-
-            row.appendChild(avatar);
-            row.appendChild(bubble);
-            chatStream.appendChild(row);
-            scrollToBottom();
-            return bubble;
-          }
-
-          function renderAiResult(bubble, data) {
-            bubble.classList.remove("assistant-msg__bubble--loading");
-            bubble.innerHTML = "";
-
-            var pre = document.createElement("pre");
-            pre.className = "assistant-reply__text";
-            pre.textContent = data.answer || "Không có phản hồi.";
-
-            var meta = document.createElement("div");
-            meta.className = "assistant-msg__meta";
-
-            var badge = document.createElement("span");
-            badge.className =
-              "badge badge--sm " +
-              (data.fallbackUsed ? "badge--accent" : "badge--primary");
-            badge.textContent = data.fallbackUsed
-              ? "Chế độ dự phòng"
-              : "Trợ lý LLM";
-
-            var time = document.createElement("span");
-            time.className = "text-muted";
-            time.textContent = formatTime(new Date());
-
-            meta.appendChild(badge);
-            meta.appendChild(time);
-
-            bubble.appendChild(pre);
-            bubble.appendChild(meta);
-            scrollToBottom();
-          }
-
-          function renderAiError(bubble, message) {
-            bubble.classList.remove("assistant-msg__bubble--loading");
-            bubble.innerHTML = "";
-            var p = document.createElement("p");
-            p.className = "assistant-msg__text";
-            p.textContent =
-              message ||
-              "Không thể kết nối trợ lý AI lúc này. Vui lòng thử lại.";
-            bubble.appendChild(p);
-            scrollToBottom();
-          }
-
-          async function sendPrompt(mode, rawText, groupName) {
-            var cleanText = (rawText || "").trim();
-            if (!cleanText || isSending) return;
-
-            isSending = true;
-            syncSendButton();
-
-            var isChecklist = mode === "checklist";
-            var safeGroup = (groupName || "Nhóm học").trim() || "Nhóm học";
-            var displayText = isChecklist
-              ? "[" + safeGroup + "]\n" + cleanText
-              : cleanText;
-            var modeLabel = isChecklist
-              ? "Tóm tắt chat thành checklist"
-              : "Hỏi đáp học tập";
-
-            appendUserMessage(displayText, modeLabel);
-            var loadingBubble = appendAiLoadingBubble();
-
-            var params = new URLSearchParams();
-            var csrfInput = form.querySelector('input[name="_csrf"]');
-            if (csrfInput && csrfInput.value) {
-              params.append("_csrf", csrfInput.value);
-            }
-
-            var endpoint;
-            if (isChecklist) {
-              endpoint = form.getAttribute("data-checklist-api");
-              params.append("groupName", safeGroup);
-              params.append("chatContent", cleanText);
-            } else {
-              endpoint = form.getAttribute("data-ask-api");
-              params.append("question", cleanText);
-            }
-
-            try {
-              var res = await fetch(endpoint, {
-                method: "POST",
-                headers: {
-                  "Content-Type":
-                    "application/x-www-form-urlencoded;charset=UTF-8",
-                },
-                body: params.toString(),
-                credentials: "same-origin",
-              });
-
-              var payload = await res.json();
-              if (!res.ok) {
-                renderAiError(loadingBubble, payload && payload.message);
-              } else {
-                renderAiResult(loadingBubble, payload);
-              }
-            } catch (err) {
-              renderAiError(
-                loadingBubble,
-                "Mất kết nối tới máy chủ. Vui lòng thử lại.",
-              );
-            } finally {
-              isSending = false;
-              syncSendButton();
-              promptInput.focus();
-            }
-          }
-
-          modeButtons.forEach(function (btn) {
-            btn.addEventListener("click", function () {
-              setMode(btn.getAttribute("data-mode"));
-              promptInput.focus();
-            });
-          });
-
-          presetButtons.forEach(function (chip) {
-            chip.addEventListener("click", function () {
-              var mode = chip.getAttribute("data-preset-mode");
-              var text = chip.getAttribute("data-preset-prompt");
-              var group = chip.getAttribute("data-preset-group");
-              sendPrompt(mode, text, group);
-            });
-          });
-
-          promptInput.addEventListener("input", function () {
-            autoResizeTextarea();
-            syncSendButton();
-          });
-
-          promptInput.addEventListener("keydown", function (e) {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              if (!sendBtn.disabled) {
-                form.requestSubmit();
-              }
-            }
-          });
-
-          form.addEventListener("submit", function (e) {
-            e.preventDefault();
-            var text = promptInput.value;
-            var group = groupInput ? groupInput.value : "Nhóm học";
-            if (!text.trim() || isSending) return;
-            promptInput.value = "";
-            autoResizeTextarea();
-            syncSendButton();
-            sendPrompt(currentMode, text, group);
-          });
-
-          autoResizeTextarea();
-          syncSendButton();
-        })();
-      </script>
+      <script th:src="@{/js/assistant.js}" defer></script>
     </div>
   </body>
 </html>

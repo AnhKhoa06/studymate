@@ -149,4 +149,37 @@
       }
     });
   }
+
+  /* ============================================================
+     3. DON LICH SU PHIEN CHAT TRO LY AI KHI DANG XUAT
+     ============================================================ */
+  function clearAssistantSessionCache() {
+    try {
+      var prefix = "studymate-assistant-chat-v1:";
+      var toDelete = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && key.indexOf(prefix) === 0) {
+          toDelete.push(key);
+        }
+      }
+      toDelete.forEach(function (k) {
+        localStorage.removeItem(k);
+      });
+    } catch (e) {}
+  }
+
+  if (window.location.pathname === "/login" && window.location.search.indexOf("logout") !== -1) {
+    clearAssistantSessionCache();
+  }
+
+  document.addEventListener("submit", function (e) {
+    var form = e.target;
+    if (form && form.getAttribute) {
+      var action = form.getAttribute("action") || "";
+      if (action.endsWith("/logout")) {
+        clearAssistantSessionCache();
+      }
+    }
+  });
 })();

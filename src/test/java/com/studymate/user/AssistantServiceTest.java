@@ -2,6 +2,7 @@ package com.studymate.user;
 
 import com.studymate.common.security.CurrentUser;
 import com.studymate.user.dto.AssistantResponseDto;
+import com.studymate.user.dto.StructuredChecklistDto;
 import com.studymate.user.entity.AiRequest;
 import com.studymate.user.entity.AiRequestType;
 import com.studymate.user.entity.Role;
@@ -28,6 +29,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,6 +97,62 @@ class AssistantServiceTest {
                 student.getId(), "Nhóm OOP", List.of("An vẽ class diagram", "Bình viết unit test"));
         assertThat(chatRes.type()).isEqualTo(AiRequestType.CHAT_CHECKLIST);
         assertThat(chatRes.answer()).contains("- [ ]");
+
+        StructuredChecklistDto structured = assistantService.extractStructuredChecklist(
+                student.getId(), "Nhóm OOP", List.of("An vẽ class diagram", "Bình viết unit test"));
+        assertThat(structured.groupName()).isEqualTo("Nhóm OOP");
+        assertThat(structured.items()).isNotEmpty();
+        assertThat(structured.items().get(0)).contains("An vẽ class diagram");
+    }
+
+    @Test
+    void structuredApiEndpoints_enforceAuthCsrfGuardrailAndRefine() throws Exception {
+        // Chưa đăng nhập bị chặn
+        mockMvc.perform(post("/assistant/api/ask")
+                        .with(csrf())
+                        .param("question", "Hôm nay ăn gì?"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        User student = createStudent("ai.api@studymate.test");
+        CurrentUser principal = toPrincipal(student);
+
+        // Thiếu CSRF bị 403
+        mockMvc.perform(post("/assistant/api/ask")
+                        .with(user(principal))
+                        .param("question", "Hôm nay ăn gì?"))
+                .andExpect(status().isForbidden());
+
+        // Câu hỏi ngoài phạm vi bị Guardrail chặn và gợi ý hợp lệ
+        mockMvc.perform(post("/assistant/api/ask")
+                        .with(user(principal))
+                        .with(csrf())
+                        .param("question", "Giá vàng hôm nay bao nhiêu?"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("OUT_OF_SCOPE"))
+                .andExpect(jsonPath("$.outcome").value("OUT_OF_SCOPE"))
+                .andExpect(jsonPath("$.suggestions").isNotEmpty());
+
+        // Case 2: Refine phòng với giờ không hợp lệ bị 400 báo lỗi rõ
+        mockMvc.perform(post("/assistant/api/refine-rooms")
+                        .with(user(principal))
+                        .with(csrf())
+                        .param("date", LocalDateTime.now().plusDays(1).toLocalDate().toString())
+                        .param("startTime", "16:00")
+                        .param("endTime", "14:00"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+
+        // Checklist API trả danh sách có cấu trúc cho người dùng sửa
+        mockMvc.perform(post("/assistant/api/checklist")
+                        .with(user(principal))
+                        .with(csrf())
+                        .param("groupName", "Nhóm OOP")
+                        .param("chatContent", "Minh làm ERD\nLan kiểm thử bảo mật"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("GROUP_CHECKLIST"))
+                .andExpect(jsonPath("$.checklistItems").isArray())
+                .andExpect(jsonPath("$.checklistItems[0]").exists());
     }
 
     @Test
