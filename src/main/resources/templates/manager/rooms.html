@@ -277,6 +277,83 @@
           >
         </div>
       </div>
+
+      <!-- Danh sach bao cao su co thiet bi -->
+      <section class="card data-table-card" style="margin-top: var(--space-5)">
+        <div class="admin-header">
+          <div>
+            <h3 class="profile-section__title" style="margin-bottom: var(--space-1)">
+              Báo cáo sự cố thiết bị phòng học
+            </h3>
+            <p
+              class="admin-header__subtitle"
+              th:text="|Đang mở: ${openIssueCount != null ? openIssueCount : 0} báo cáo|"
+            ></p>
+          </div>
+          <a th:href="@{/manager/room-blocks}" class="btn btn--secondary btn--sm">
+            Quản lý khóa phòng
+          </a>
+        </div>
+
+        <div class="data-table-wrap" th:if="${issuesPage != null and !issuesPage.isEmpty()}">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Phòng</th>
+                <th>Loại sự cố</th>
+                <th>Mô tả</th>
+                <th>Người báo</th>
+                <th>Trạng thái</th>
+                <th class="data-table__col-actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="issue : ${issuesPage.content}">
+                <td th:text="|${issue.roomCode} (${issue.roomBuilding})|"></td>
+                <td th:text="${issue.category.displayName}"></td>
+                <td th:text="${issue.description}"></td>
+                <td>
+                  <span th:text="${issue.reporterFullName != null ? issue.reporterFullName : 'User #' + issue.reportedByUserId}"></span>
+                  <div class="text-muted" style="font-size: var(--text-xs)"
+                       th:text="${#temporals.format(issue.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                </td>
+                <td>
+                  <span
+                    class="status-pill"
+                    th:classappend="${issue.status.name() == 'OPEN' ? ' status-pill--locked' : ' status-pill--active'}"
+                    th:text="${issue.status.displayName}"
+                  ></span>
+                </td>
+                <td class="data-table__col-actions">
+                  <div class="table-actions">
+                    <form
+                      th:if="${issue.status.name() == 'OPEN'}"
+                      th:action="@{/manager/rooms/issues/{id}/resolve(id=${issue.id})}"
+                      method="post"
+                      class="inline-form"
+                    >
+                      <button type="submit" class="btn btn--primary btn--sm">
+                        Đã xử lý
+                      </button>
+                    </form>
+                    <a
+                      th:if="${issue.status.name() == 'OPEN'}"
+                      th:href="@{/manager/room-blocks(roomId=${issue.roomId}, reason=${'Bảo trì: ' + issue.category.displayName + ' - ' + issue.description})}"
+                      class="btn btn--danger-outline btn--sm"
+                    >
+                      Khóa phòng bảo trì
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-state" th:if="${issuesPage == null or issuesPage.isEmpty()}">
+          <p class="empty-state__title">Chưa có báo cáo sự cố thiết bị nào</p>
+        </div>
+      </section>
     </div>
   </body>
 </html>

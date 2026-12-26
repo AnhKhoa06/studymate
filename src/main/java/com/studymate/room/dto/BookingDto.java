@@ -13,6 +13,7 @@ public record BookingDto(
         String groupName,
         Long requestedByUserId,
         String requesterFullName,
+        Integer requesterReputationScore,
         LocalDateTime startTime,
         LocalDateTime endTime,
         String purpose,
@@ -20,6 +21,9 @@ public record BookingDto(
         String rejectionReason,
         Long reviewedByUserId,
         LocalDateTime reviewedAt,
+        String checkInCode,
+        LocalDateTime checkedInAt,
+        Long checkedInByUserId,
         LocalDateTime createdAt
 ) {
 }

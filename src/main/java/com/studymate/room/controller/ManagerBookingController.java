@@ -94,6 +94,26 @@ public class ManagerBookingController {
         return "redirect:/manager/bookings";
     }
 
+    @PostMapping("/{id}/check-in")
+    public String checkInAtDesk(@PathVariable("id") Long id,
+                                @RequestParam(name = "q", required = false) String keyword,
+                                @RequestParam(name = "status", required = false) String statusParam,
+                                @RequestParam(name = "page", defaultValue = "0") int page,
+                                RedirectAttributes redirectAttributes) {
+        Long managerId = requireCurrentUserId();
+        try {
+            BookingDto checkedIn = bookingService.checkInByManager(id, managerId);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã xác nhận check-in tại quầy cho phòng " + checkedIn.roomCode() + ".");
+        } catch (BookingService.BookingNotFoundException
+                 | InvalidBookingStateException
+                 | IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        addRedirectFilterParams(redirectAttributes, keyword, statusParam, page);
+        return "redirect:/manager/bookings";
+    }
+
     private BookingStatus parseStatusFilter(String statusParam) {
         if (statusParam == null) {
             return BookingStatus.PENDING;

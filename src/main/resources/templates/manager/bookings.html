@@ -41,7 +41,7 @@
                 <thead>
                     <tr>
                         <th>Phòng</th>
-                        <th>Nhóm / Người đặt</th>
+                        <th>Nhóm / Người đặt &amp; Uy tín</th>
                         <th>Khung giờ</th>
                         <th>Mục đích</th>
                         <th>Trạng thái</th>
@@ -55,11 +55,20 @@
                             <span th:text="${b.groupName != null ? b.groupName : 'Nhóm #' + b.groupId}"></span>
                             <div class="text-muted" style="font-size: var(--text-xs);"
                                  th:text="${b.requesterFullName != null ? b.requesterFullName : 'User #' + b.requestedByUserId}"></div>
+                            <span class="status-pill"
+                                  style="margin-top: 4px; font-size: 11px;"
+                                  th:style="${b.requesterReputationScore < 50 ? 'margin-top: 4px; font-size: 11px; background: var(--status-noshow-bg); color: var(--status-noshow-text); border: 1px solid var(--status-noshow-border);' : (b.requesterReputationScore >= 85 ? 'margin-top: 4px; font-size: 11px; background: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border);' : 'margin-top: 4px; font-size: 11px; background: var(--status-pending-bg); color: var(--status-pending-text); border: 1px solid var(--status-pending-border);')}"
+                                  th:text="|Uy tín: ${b.requesterReputationScore}/100|"></span>
                         </td>
                         <td th:text="|${#temporals.format(b.startTime, 'dd/MM/yyyy HH:mm')} - ${#temporals.format(b.endTime, 'HH:mm')}|"></td>
                         <td th:text="${#strings.isEmpty(b.purpose) ? 'Không có' : b.purpose}"></td>
                         <td>
-                            <span class="status-pill" th:text="${b.status.displayName}"></span>
+                            <span class="status-pill"
+                                  th:style="${b.status.name() == 'PENDING' ? 'background: var(--status-pending-bg); color: var(--status-pending-text); border: 1px solid var(--status-pending-border);' : (b.status.name() == 'APPROVED' ? 'background: var(--status-approved-bg); color: var(--status-approved-text); border: 1px solid var(--status-approved-border);' : (b.status.name() == 'CHECKED_IN' ? 'background: var(--status-checkin-bg); color: var(--status-checkin-text); border: 1px solid var(--status-checkin-border);' : (b.status.name() == 'NO_SHOW' or b.status.name() == 'REJECTED' ? 'background: var(--status-noshow-bg); color: var(--status-noshow-text); border: 1px solid var(--status-noshow-border);' : 'background: var(--status-cancelled-bg); color: var(--status-cancelled-text); border: 1px solid var(--status-cancelled-border);')))}"
+                                  th:text="${b.status.displayName}"></span>
+                            <div class="text-muted" style="font-size: var(--text-xs);"
+                                 th:if="${b.status.name() == 'APPROVED' and !#strings.isEmpty(b.checkInCode)}"
+                                 th:text="|Mã check-in: ${b.checkInCode}|"></div>
                             <div class="text-muted" th:if="${!#strings.isEmpty(b.rejectionReason)}"
                                  th:text="|Lý do: ${b.rejectionReason}|"></div>
                         </td>
@@ -79,6 +88,15 @@
                                     <input class="form-field__input form-field__input--compact" type="text" name="reason"
                                            required maxlength="255" placeholder="Lý do từ chối..." aria-label="Lý do từ chối">
                                     <button type="submit" class="btn btn--danger-outline btn--sm">Từ chối</button>
+                                </form>
+                            </div>
+
+                            <div th:if="${b.status.name() == 'APPROVED'}" class="table-actions">
+                                <form th:action="@{/manager/bookings/{id}/check-in(id=${b.id})}" method="post" class="inline-form">
+                                    <input type="hidden" name="q" th:value="${keyword}">
+                                    <input type="hidden" name="status" th:value="${selectedStatus != null ? selectedStatus.name() : ''}">
+                                    <input type="hidden" name="page" th:value="${bookingsPage.number}">
+                                    <button type="submit" class="btn btn--primary btn--sm">Check-in tại quầy</button>
                                 </form>
                             </div>
                         </td>

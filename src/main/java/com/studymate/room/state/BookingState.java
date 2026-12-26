@@ -25,6 +25,16 @@ public interface BookingState {
                 "Không thể hủy đặt phòng đang ở trạng thái " + getStatus().getDisplayName());
     }
 
+    default void checkIn(Booking booking, Long actorUserId, LocalDateTime now) {
+        throw new InvalidBookingStateException(
+                "Không thể check-in đặt phòng đang ở trạng thái " + getStatus().getDisplayName());
+    }
+
+    default void markNoShow(Booking booking, LocalDateTime now) {
+        throw new InvalidBookingStateException(
+                "Không thể đánh dấu vắng mặt cho đặt phòng đang ở trạng thái " + getStatus().getDisplayName());
+    }
+
     default void complete(Booking booking, LocalDateTime now) {
         throw new InvalidBookingStateException(
                 "Không thể trả phòng đang ở trạng thái " + getStatus().getDisplayName());
