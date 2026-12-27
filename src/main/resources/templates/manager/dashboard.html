@@ -36,7 +36,7 @@
             <p class="insight-kpi-card__value"
                th:text="${dashboard.summary().totalBookings()}">0</p>
             <p class="insight-kpi-card__meta"
-               th:text="|Đã duyệt: ${dashboard.summary().approvedBookings()} · Hoàn thành: ${dashboard.summary().completedBookings()}|"></p>
+               th:text="|Đã duyệt: ${dashboard.summary().approvedBookings()} · Check-in: ${dashboard.summary().checkedInBookings()} · Hoàn thành: ${dashboard.summary().completedBookings()}|"></p>
         </article>
 
         <article class="card insight-kpi-card">
@@ -84,6 +84,7 @@
                         aria-label="Biểu đồ phân bố trạng thái đặt phòng"
                         role="img"
                         th:attr="data-approved=${dashboard.summary().approvedBookings()},
+                                 data-checkedin=${dashboard.summary().checkedInBookings()},
                                  data-completed=${dashboard.summary().completedBookings()},
                                  data-pending=${dashboard.summary().pendingBookings()},
                                  data-cancelled=${dashboard.summary().cancelledBookings()},

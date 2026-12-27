@@ -94,7 +94,7 @@ public class ReminderQueryRepository {
             LocalDateTime weekStart,
             LocalDateTime weekEndExclusive) {
         return findWeeklyBookingsByStatuses(
-                userId, weekStart, weekEndExclusive, "'PENDING', 'APPROVED', 'COMPLETED'");
+                userId, weekStart, weekEndExclusive, "'PENDING', 'APPROVED', 'CHECKED_IN', 'COMPLETED'");
     }
 
     public List<WeeklyScheduleItemDto> findAllWeeklyBookingsForUser(
@@ -102,7 +102,8 @@ public class ReminderQueryRepository {
             LocalDateTime weekStart,
             LocalDateTime weekEndExclusive) {
         return findWeeklyBookingsByStatuses(
-                userId, weekStart, weekEndExclusive, "'PENDING', 'APPROVED', 'COMPLETED', 'CANCELLED', 'REJECTED'");
+                userId, weekStart, weekEndExclusive,
+                "'PENDING', 'APPROVED', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW', 'CANCELLED', 'REJECTED'");
     }
 
     private List<WeeklyScheduleItemDto> findWeeklyBookingsByStatuses(

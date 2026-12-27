@@ -27,7 +27,7 @@ class DashboardServiceTest {
         DashboardQueryRepository repository = mock(DashboardQueryRepository.class);
         DashboardService service = new DashboardService(repository);
 
-        DashboardSummaryDto summary = new DashboardSummaryDto(7, 4, 3, 5, 1, 2, 1, 0, 1, 0, 14.3);
+        DashboardSummaryDto summary = new DashboardSummaryDto(7, 4, 3, 5, 1, 2, 1, 1, 0, 1, 0, 14.3);
         when(repository.fetchSummary(eq(7), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(summary);
         when(repository.findPeakHours(any(LocalDateTime.class), any(LocalDateTime.class)))

@@ -1,6 +1,8 @@
 package com.studymate.insight;
 
 import com.studymate.common.security.CurrentUser;
+import com.studymate.insight.dto.WeeklyScheduleDto;
+import com.studymate.insight.service.WeeklyScheduleService;
 import com.studymate.user.entity.Role;
 import com.studymate.user.entity.User;
 import com.studymate.user.repository.UserRepository;
@@ -14,7 +16,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -46,6 +51,9 @@ class InsightScheduleControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private WeeklyScheduleService weeklyScheduleService;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -61,6 +69,7 @@ class InsightScheduleControllerTest {
 
     @AfterEach
     void cleanAfter() {
+        SecurityContextHolder.clearContext();
         cleanTestTables();
     }
 
@@ -109,8 +118,10 @@ class InsightScheduleControllerTest {
         long roomB = insertRoom("B2-205", "B2");
 
         LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        // Lich trong tuan hien tai cua nhom A va nhom B
+        // Lich trong tuan hien tai cua nhom A (APPROVED + CHECKED_IN + NO_SHOW) va nhom B
         insertBooking(roomA, groupA, studentA.getId(), monday.plusDays(1).atTime(14, 0), monday.plusDays(1).atTime(16, 0), "APPROVED");
+        insertBooking(roomA, groupA, studentA.getId(), monday.plusDays(2).atTime(10, 0), monday.plusDays(2).atTime(12, 0), "CHECKED_IN");
+        insertBooking(roomA, groupA, studentA.getId(), monday.plusDays(3).atTime(15, 0), monday.plusDays(3).atTime(17, 0), "NO_SHOW");
         insertBooking(roomB, groupB, studentB.getId(), monday.plusDays(1).atTime(9, 0), monday.plusDays(1).atTime(11, 0), "APPROVED");
         // Lich tuan sau cua nhom A
         insertBooking(roomA, groupA, studentA.getId(), monday.plusWeeks(1).atTime(8, 0), monday.plusWeeks(1).atTime(10, 0), "APPROVED");
@@ -120,8 +131,18 @@ class InsightScheduleControllerTest {
                 .andExpect(view().name("insight/index"))
                 .andExpect(content().string(containsString("A2-101")))
                 .andExpect(content().string(containsString("Nhóm Java A")))
+                .andExpect(content().string(containsString("Đã check-in")))
                 .andExpect(content().string(not(containsString("B2-205"))))
                 .andExpect(content().string(not(containsString("Nhóm Bảo Mật B"))));
+
+        // Lich mini bao gom ca CHECKED_IN va NO_SHOW, con lich tuan chinh chi gom buoi hop le (APPROVED + CHECKED_IN)
+        CurrentUser principal = toPrincipal(studentA);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        WeeklyScheduleDto regularSchedule = weeklyScheduleService.getWeeklySchedule(studentA.getId(), monday);
+        WeeklyScheduleDto miniSchedule = weeklyScheduleService.getMiniWeeklySchedule(studentA.getId(), monday);
+        assertThat(regularSchedule.totalSessions()).isEqualTo(2);
+        assertThat(miniSchedule.totalSessions()).isEqualTo(3);
 
         // Chuyen sang tuan sau bang tham so week
         mockMvc.perform(get("/insight")

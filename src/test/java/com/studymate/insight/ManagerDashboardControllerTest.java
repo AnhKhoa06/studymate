@@ -125,8 +125,9 @@ class ManagerDashboardControllerTest {
         insertRoom("C1-103", "C1", 12, "MAINTENANCE");
 
         LocalDate today = LocalDate.now();
-        // 2 luot hop le luc 14:00 (gio cao diem) va 1 luot luc 09:00
+        // 3 luot hop le luc 14:00 (APPROVED, CHECKED_IN, COMPLETED -> gio cao diem) va 1 luot PENDING luc 09:00
         insertBooking(roomA, student.getId(), today.atTime(14, 0), today.atTime(16, 0), "APPROVED");
+        insertBooking(roomA, student.getId(), today.minusDays(3).atTime(14, 0), today.minusDays(3).atTime(16, 0), "CHECKED_IN");
         insertBooking(roomA, student.getId(), today.minusDays(1).atTime(14, 0), today.minusDays(1).atTime(16, 0), "COMPLETED");
         insertBooking(roomA, student.getId(), today.atTime(9, 0), today.atTime(11, 0), "PENDING");
         // 1 luot NO_SHOW va 1 luot CANCELLED cho phong C1-101, phong C1-102 khong co luot nao (it dung nhat)
@@ -140,6 +141,8 @@ class ManagerDashboardControllerTest {
                 .andExpect(view().name("manager/dashboard"))
                 .andExpect(model().attributeExists("dashboard"))
                 .andExpect(content().string(containsString("Tổng quan hiệu suất sử dụng phòng")))
+                .andExpect(content().string(containsString("Check-in: 1")))
+                .andExpect(content().string(containsString("Vắng mặt (NO_SHOW): 1")))
                 .andExpect(content().string(containsString("C1-102")))
                 .andExpect(content().string(containsString("C1-101")))
                 .andReturn();
@@ -147,21 +150,25 @@ class ManagerDashboardControllerTest {
         ManagerDashboardDto dto = (ManagerDashboardDto) result.getModelAndView().getModel().get("dashboard");
         assertThat(dto.summary().totalRooms()).isEqualTo(3);
         assertThat(dto.summary().totalAvailableRooms()).isEqualTo(2);
-        assertThat(dto.summary().totalBookings()).isEqualTo(5);
+        assertThat(dto.summary().totalBookings()).isEqualTo(6);
         assertThat(dto.summary().approvedBookings()).isEqualTo(1);
+        assertThat(dto.summary().checkedInBookings()).isEqualTo(1);
         assertThat(dto.summary().completedBookings()).isEqualTo(1);
         assertThat(dto.summary().pendingBookings()).isEqualTo(1);
         assertThat(dto.summary().noShowBookings()).isEqualTo(1);
         assertThat(dto.summary().cancelledBookings()).isEqualTo(1);
-        assertThat(dto.summary().occupancyRatePercent()).isGreaterThan(0.0);
+        // 3 luot (APPROVED + CHECKED_IN + COMPLETED) * 120 phut = 360 phut / (2 phong * 7 ngay * 720 phut) = 3.6%
+        assertThat(dto.summary().occupancyRatePercent()).isEqualTo(3.6);
 
         assertThat(dto.topPeakHour()).isNotNull();
         assertThat(dto.topPeakHour().hour()).isEqualTo(14);
-        assertThat(dto.topPeakHour().bookingCount()).isEqualTo(2);
+        assertThat(dto.topPeakHour().bookingCount()).isEqualTo(3);
 
-        assertThat(dto.leastUsedRooms()).isNotEmpty();
+        assertThat(dto.leastUsedRooms()).hasSize(2);
         assertThat(dto.leastUsedRooms().get(0).roomCode()).isEqualTo("C1-102");
         assertThat(dto.leastUsedRooms().get(0).bookingCount()).isZero();
+        assertThat(dto.leastUsedRooms().get(1).roomCode()).isEqualTo("C1-101");
+        assertThat(dto.leastUsedRooms().get(1).bookingCount()).isEqualTo(4);
 
         assertThat(dto.abandonedRooms()).hasSize(1);
         assertThat(dto.abandonedRooms().get(0).roomCode()).isEqualTo("C1-101");
