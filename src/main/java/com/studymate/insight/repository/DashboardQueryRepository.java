@@ -61,6 +61,7 @@ public class DashboardQueryRepository {
                     COUNT(*) AS total_bookings,
                     COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending_bookings,
                     COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN 1 ELSE 0 END), 0) AS approved_bookings,
+                    COALESCE(SUM(CASE WHEN status = 'CHECKED_IN' THEN 1 ELSE 0 END), 0) AS checked_in_bookings,
                     COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END), 0) AS completed_bookings,
                     COALESCE(SUM(CASE WHEN status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejected_bookings,
                     COALESCE(SUM(CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END), 0) AS cancelled_bookings,
@@ -72,6 +73,7 @@ public class DashboardQueryRepository {
                         rs.getLong("total_bookings"),
                         rs.getLong("pending_bookings"),
                         rs.getLong("approved_bookings"),
+                        rs.getLong("checked_in_bookings"),
                         rs.getLong("completed_bookings"),
                         rs.getLong("rejected_bookings"),
                         rs.getLong("cancelled_bookings"),
@@ -90,7 +92,7 @@ public class DashboardQueryRepository {
                 FROM bookings b
                 INNER JOIN rooms r ON r.id = b.room_id
                 WHERE r.status = 'AVAILABLE'
-                  AND b.status IN ('APPROVED', 'COMPLETED')
+                  AND b.status IN ('APPROVED', 'CHECKED_IN', 'COMPLETED')
                   AND b.end_time > ? AND b.start_time < ?
                 """,
                 Long.class,
@@ -107,7 +109,7 @@ public class DashboardQueryRepository {
 
         BookingCounts safeCounts = bookingCounts != null
                 ? bookingCounts
-                : new BookingCounts(0L, 0L, 0L, 0L, 0L, 0L, 0L);
+                : new BookingCounts(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L);
 
         return new DashboardSummaryDto(
                 days,
@@ -116,6 +118,7 @@ public class DashboardQueryRepository {
                 safeCounts.totalBookings(),
                 safeCounts.pendingBookings(),
                 safeCounts.approvedBookings(),
+                safeCounts.checkedInBookings(),
                 safeCounts.completedBookings(),
                 safeCounts.rejectedBookings(),
                 safeCounts.cancelledBookings(),
@@ -130,7 +133,7 @@ public class DashboardQueryRepository {
                 SELECT HOUR(start_time) AS booking_hour, COUNT(*) AS booking_count
                 FROM bookings
                 WHERE start_time >= ? AND start_time < ?
-                  AND status IN ('PENDING', 'APPROVED', 'COMPLETED')
+                  AND status IN ('PENDING', 'APPROVED', 'CHECKED_IN', 'COMPLETED')
                 GROUP BY HOUR(start_time)
                 ORDER BY booking_hour ASC
                 """,
@@ -154,7 +157,7 @@ public class DashboardQueryRepository {
                     r.building AS building,
                     r.capacity AS capacity,
                     r.status AS status,
-                    COALESCE(SUM(CASE WHEN b.id IS NOT NULL AND b.status IN ('PENDING', 'APPROVED', 'COMPLETED') THEN 1 ELSE 0 END), 0) AS booking_count,
+                    COALESCE(SUM(CASE WHEN b.id IS NOT NULL AND b.status IN ('PENDING', 'APPROVED', 'CHECKED_IN', 'COMPLETED') THEN 1 ELSE 0 END), 0) AS booking_count,
                     COALESCE(SUM(CASE WHEN b.id IS NOT NULL AND b.status IN ('CANCELLED', 'NO_SHOW') THEN 1 ELSE 0 END), 0) AS abandoned_count
                 FROM rooms r
                 LEFT JOIN bookings b ON b.room_id = r.id
@@ -216,6 +219,7 @@ public class DashboardQueryRepository {
             long totalBookings,
             long pendingBookings,
             long approvedBookings,
+            long checkedInBookings,
             long completedBookings,
             long rejectedBookings,
             long cancelledBookings,

@@ -174,7 +174,7 @@
                                   th:text="|${#temporals.format(item.startTime(), 'HH:mm')} - ${#temporals.format(item.endTime(), 'HH:mm')}|">
                             </span>
                             <span class="status-pill"
-                                  th:classappend="${item.status() == 'APPROVED' or item.status() == 'COMPLETED'} ? ' status-pill--active' : ''"
+                                  th:classappend="${item.status() == 'APPROVED' or item.status() == 'CHECKED_IN' or item.status() == 'COMPLETED'} ? ' status-pill--active' : ''"
                                   th:text="${item.statusDisplayName()}">
                             </span>
                         </div>

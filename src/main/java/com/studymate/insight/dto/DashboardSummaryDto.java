@@ -7,6 +7,7 @@ public record DashboardSummaryDto(
         long totalBookings,
         long pendingBookings,
         long approvedBookings,
+        long checkedInBookings,
         long completedBookings,
         long rejectedBookings,
         long cancelledBookings,

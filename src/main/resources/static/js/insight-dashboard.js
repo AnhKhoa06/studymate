@@ -14,7 +14,9 @@
             accent: styles.getPropertyValue("--accent").trim() || "#ea580c",
             danger: styles.getPropertyValue("--danger").trim() || "#dc2626",
             approved: styles.getPropertyValue("--status-approved-border").trim() || "#0d9488",
+            checkedIn: styles.getPropertyValue("--status-checkin-border").trim() || styles.getPropertyValue("--primary").trim() || "#0284c7",
             pending: styles.getPropertyValue("--status-pending-border").trim() || "#d97706",
+            noShow: styles.getPropertyValue("--status-noshow-border").trim() || styles.getPropertyValue("--danger").trim() || "#dc2626",
             surfaceRaised: styles.getPropertyValue("--surface-raised").trim() || "#ffffff"
         };
     }
@@ -98,26 +100,28 @@
         }
 
         var approved = parseInt(canvas.dataset.approved || "0", 10);
+        var checkedIn = parseInt(canvas.dataset.checkedin || "0", 10);
         var completed = parseInt(canvas.dataset.completed || "0", 10);
         var pending = parseInt(canvas.dataset.pending || "0", 10);
         var cancelled = parseInt(canvas.dataset.cancelled || "0", 10);
         var rejected = parseInt(canvas.dataset.rejected || "0", 10);
         var noShow = parseInt(canvas.dataset.noshow || "0", 10);
-        var total = approved + completed + pending + cancelled + rejected + noShow;
+        var total = approved + checkedIn + completed + pending + cancelled + rejected + noShow;
 
         if (statusChart) {
             statusChart.destroy();
         }
 
-        var labels = ["Đã duyệt", "Đã trả phòng", "Chờ duyệt", "Đã hủy", "Đã từ chối", "Vắng mặt"];
-        var data = [approved, completed, pending, cancelled, rejected, noShow];
+        var labels = ["Đã duyệt", "Đã check-in", "Đã trả phòng", "Chờ duyệt", "Đã hủy", "Đã từ chối", "Vắng mặt"];
+        var data = [approved, checkedIn, completed, pending, cancelled, rejected, noShow];
         var colors = [
             palette.approved,
+            palette.checkedIn,
             palette.primary,
             palette.pending,
             palette.textMuted,
             palette.accent,
-            palette.danger
+            palette.noShow
         ];
 
         if (total === 0) {

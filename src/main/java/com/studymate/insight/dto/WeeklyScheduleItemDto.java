@@ -22,6 +22,7 @@ public record WeeklyScheduleItemDto(
         return switch (status) {
             case "PENDING" -> "Chờ duyệt";
             case "APPROVED" -> "Đã duyệt";
+            case "CHECKED_IN" -> "Đã check-in";
             case "COMPLETED" -> "Đã trả phòng";
             case "REJECTED" -> "Đã từ chối";
             case "CANCELLED" -> "Đã hủy";
