@@ -89,4 +89,21 @@ class ChatMessageRepositoryTest {
         assertThat(page1.getContent()).extracting(ChatMessage::getContent)
                 .containsExactly("Tin nhan 2", "Tin nhan 1");
     }
+
+    @Test
+    @DisplayName("findRecentTextMessages bo qua tin chi co anh/trong va tra dung gioi han")
+    void findRecentTextMessages_skipsBlankAndRespectsLimit() {
+        ChatMessage imageOnly = new ChatMessage();
+        imageOnly.setGroupId(group.getId());
+        imageOnly.setSenderId(sender.getId());
+        imageOnly.setContent("   ");
+        imageOnly.setImageUrl("/chat/images/demo.png");
+        imageOnly.setSentAt(LocalDateTime.now().plusMinutes(10));
+        chatMessageRepository.save(imageOnly);
+
+        var recent = chatMessageRepository.findRecentTextMessages(group.getId(), PageRequest.of(0, 3));
+
+        assertThat(recent).extracting(ChatMessage::getContent)
+                .containsExactly("Tin nhan 5", "Tin nhan 4", "Tin nhan 3");
+    }
 }

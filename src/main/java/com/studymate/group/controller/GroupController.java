@@ -4,8 +4,13 @@ import com.studymate.common.security.CurrentUser;
 import com.studymate.group.dto.GroupCreateRequest;
 import com.studymate.group.dto.GroupDetailDto;
 import com.studymate.group.dto.GroupSummaryDto;
+import com.studymate.group.dto.GroupTaskCreateRequest;
 import com.studymate.group.dto.InviteMemberRequest;
+import com.studymate.group.dto.SchedulePollCreateRequest;
+import com.studymate.group.dto.SchedulePollOptionRequest;
+import com.studymate.group.service.GroupPollService;
 import com.studymate.group.service.GroupService;
+import com.studymate.group.service.GroupTaskService;
 import com.studymate.user.dto.CatalogSubjectDto;
 import com.studymate.user.service.AcademicCatalogService;
 import com.studymate.user.service.ProfileService;
@@ -33,13 +38,19 @@ public class GroupController {
     private static final int PAGE_SIZE = 10;
 
     private final GroupService groupService;
+    private final GroupTaskService groupTaskService;
+    private final GroupPollService groupPollService;
     private final ProfileService profileService;
     private final AcademicCatalogService academicCatalogService;
 
     public GroupController(GroupService groupService,
+                           GroupTaskService groupTaskService,
+                           GroupPollService groupPollService,
                            ProfileService profileService,
                            AcademicCatalogService academicCatalogService) {
         this.groupService = groupService;
+        this.groupTaskService = groupTaskService;
+        this.groupPollService = groupPollService;
         this.profileService = profileService;
         this.academicCatalogService = academicCatalogService;
     }
@@ -73,15 +84,13 @@ public class GroupController {
 
     @GetMapping("/{id}")
     public String viewGroupDetail(@PathVariable("id") Long id,
+                                  @RequestParam(name = "pendingOnly", defaultValue = "false") boolean pendingOnly,
                                   @AuthenticationPrincipal CurrentUser currentUser,
                                   Model model,
                                   RedirectAttributes redirectAttributes) {
         try {
             GroupDetailDto group = groupService.getGroupDetail(id, currentUser.getId());
-            model.addAttribute("group", group);
-            if (!model.containsAttribute("inviteForm")) {
-                model.addAttribute("inviteForm", new InviteMemberRequest());
-            }
+            populateDetailModel(model, group, currentUser.getId(), pendingOnly);
             return "group/detail";
         } catch (GroupService.GroupNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -109,7 +118,7 @@ public class GroupController {
             }
         }
         GroupDetailDto group = groupService.getGroupDetail(id, currentUser.getId());
-        model.addAttribute("group", group);
+        populateDetailModel(model, group, currentUser.getId(), false);
         return "group/detail";
     }
 
@@ -207,6 +216,27 @@ public class GroupController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/groups";
+    }
+
+    private void populateDetailModel(Model model, GroupDetailDto group, Long viewerUserId, boolean pendingOnly) {
+        model.addAttribute("group", group);
+        model.addAttribute("tasks", groupTaskService.getTasks(group.id(), viewerUserId, pendingOnly));
+        model.addAttribute("pendingOnly", pendingOnly);
+        model.addAttribute("pendingTaskCount", groupTaskService.countPendingTasks(group.id()));
+        model.addAttribute("polls", groupPollService.getPolls(group.id(), viewerUserId));
+        if (!model.containsAttribute("inviteForm")) {
+            model.addAttribute("inviteForm", new InviteMemberRequest());
+        }
+        if (!model.containsAttribute("taskForm")) {
+            model.addAttribute("taskForm", new GroupTaskCreateRequest());
+        }
+        if (!model.containsAttribute("pollForm")) {
+            SchedulePollCreateRequest pollForm = new SchedulePollCreateRequest();
+            for (int i = 0; i < 4; i++) {
+                pollForm.getOptions().add(new SchedulePollOptionRequest());
+            }
+            model.addAttribute("pollForm", pollForm);
+        }
     }
 
     private void populateListModel(Model model, Long userId, int page, int invPage) {

@@ -39,7 +39,33 @@
                     <p class="text-muted" style="font-size: var(--text-xs);"
                        th:text="|${activeGroup.subjectCode} - ${activeGroup.currentMemberCount} thành viên|"></p>
                 </div>
-                <span id="wsStatus" class="status-pill chat-status chat-status--offline">Đang kết nối...</span>
+                <div style="display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;">
+                    <button type="button" id="aiSummaryBtn" class="btn btn--primary btn--sm">AI tóm tắt chat thành Checklist</button>
+                    <button type="button" id="checklistToggleBtn" class="btn btn--secondary btn--sm">Checklist</button>
+                    <span id="wsStatus" class="status-pill chat-status chat-status--offline">Đang kết nối...</span>
+                </div>
+            </div>
+
+            <!-- Panel gon Checklist cong viec nhom -->
+            <div id="chatChecklistPanel" hidden
+                 style="border-bottom: var(--border-width) solid var(--border-light); background: var(--surface); padding: var(--space-3); display: none; flex-direction: column; gap: var(--space-2); max-height: 280px; overflow-y: auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap;">
+                    <strong style="font-size: var(--text-sm);">Checklist công việc nhóm</strong>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <label style="font-size: var(--text-xs); display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+                            <input type="checkbox" id="chatChecklistPendingOnly"> Chỉ chưa xong
+                        </label>
+                        <a th:href="@{/groups/{id}(id=${activeGroup.id})} + '#tasks'" class="btn btn--secondary btn--sm">Mở đầy đủ</a>
+                        <button type="button" id="chatChecklistClose" class="btn btn--secondary btn--sm" aria-label="Đóng checklist">Đóng</button>
+                    </div>
+                </div>
+                <form id="chatQuickTaskForm" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                    <input type="text" id="chatQuickTaskTitle" class="form-field__input" style="flex: 1; min-width: 160px; padding: var(--space-2) var(--space-3);"
+                           maxlength="255" placeholder="Thêm nhanh công việc..." required>
+                    <button type="submit" class="btn btn--primary btn--sm">Thêm</button>
+                </form>
+                <p id="chatChecklistEmpty" class="text-muted" style="font-size: var(--text-xs); margin: 0;" hidden>Chưa có công việc nào.</p>
+                <ul id="chatChecklistList" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-1);"></ul>
             </div>
 
             <!-- Danh sach tin nhan (an thanh cuon, cuon muot ben trong) -->
@@ -119,6 +145,39 @@
                 <div class="modal-card__actions">
                     <button type="button" id="chatShareCancel" class="btn btn--secondary btn--sm">Hủy</button>
                     <button type="submit" id="chatShareSubmit" class="btn btn--primary btn--sm">Chia sẻ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal xem truoc va chinh sua ban nhap AI Checklist (Human-in-the-loop) -->
+    <div id="aiChecklistModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="aiChecklistTitle">
+        <div class="card modal-card" style="max-width: 680px; width: 95%; max-height: 85vh; overflow-y: auto;">
+            <div class="modal-card__head">
+                <h2 id="aiChecklistTitle" class="modal-card__title">AI tóm tắt chat thành Checklist</h2>
+                <button type="button" id="aiChecklistClose" class="btn btn--secondary btn--sm" aria-label="Đóng">Đóng</button>
+            </div>
+            <p id="aiChecklistMessage" class="text-muted" style="font-size: var(--text-sm); margin: 0 0 var(--space-3);"></p>
+
+            <!-- Case 1: Thieu du lieu -->
+            <div id="aiChecklistInsufficient" hidden style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                <button type="button" id="aiChecklistOpenManual" class="btn btn--primary btn--sm">Tạo công việc thủ công</button>
+                <button type="button" id="aiChecklistInsufficientClose" class="btn btn--secondary btn--sm">Đóng</button>
+            </div>
+
+            <!-- Case 2: Chinh sua ban nhap truoc khi luu -->
+            <form id="aiChecklistForm" class="modal-card__form" hidden>
+                <div id="aiChecklistRows" style="display: flex; flex-direction: column; gap: var(--space-2);"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2);">
+                    <button type="button" id="aiChecklistAddRow" class="btn btn--secondary btn--sm">+ Thêm dòng</button>
+                    <label style="font-size: var(--text-xs); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <input type="checkbox" id="aiChecklistPostChat" checked> Gửi tóm tắt vào phòng chat nhóm
+                    </label>
+                </div>
+                <p id="aiChecklistError" style="color: var(--danger); font-size: var(--text-xs); margin: 0;" hidden></p>
+                <div class="modal-card__actions">
+                    <button type="button" id="aiChecklistCancel" class="btn btn--secondary btn--sm">Hủy</button>
+                    <button type="submit" id="aiChecklistSaveBtn" class="btn btn--primary btn--sm">Lưu vào Checklist nhóm</button>
                 </div>
             </form>
         </div>
@@ -933,6 +992,304 @@
                     clearReply();
                 }
             });
+
+            // --- AI Checklist & Panel Checklist gon ---
+            const groupMembers = /*[[${activeGroup.members}]]*/ [];
+            // Lay CSRF token tu meta tag neu co, hoac tu hidden input _csrf cua chatForm
+            const csrfMeta = document.querySelector('meta[name="_csrf"]');
+            const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+            function csrfHeaders(extra) {
+                const headers = Object.assign({}, extra || {});
+                if (csrfMeta && csrfHeaderMeta) {
+                    headers[csrfHeaderMeta.content] = csrfMeta.content;
+                } else if (csrfToken) {
+                    headers['X-CSRF-TOKEN'] = csrfToken;
+                }
+                return headers;
+            }
+
+            const checklistPanel = document.getElementById('chatChecklistPanel');
+            const checklistToggleBtn = document.getElementById('checklistToggleBtn');
+            const checklistCloseBtn = document.getElementById('chatChecklistClose');
+            const checklistPendingOnly = document.getElementById('chatChecklistPendingOnly');
+            const checklistList = document.getElementById('chatChecklistList');
+            const checklistEmpty = document.getElementById('chatChecklistEmpty');
+            const quickTaskForm = document.getElementById('chatQuickTaskForm');
+            const quickTaskTitle = document.getElementById('chatQuickTaskTitle');
+
+            function setPanelOpen(open) {
+                if (!checklistPanel) return;
+                checklistPanel.hidden = !open;
+                checklistPanel.style.display = open ? 'flex' : 'none';
+                if (open) loadChecklist();
+            }
+
+            function loadChecklist() {
+                if (!checklistList) return;
+                const pendingOnly = checklistPendingOnly && checklistPendingOnly.checked ? 'true' : 'false';
+                fetch('/groups/' + groupId + '/tasks/api?pendingOnly=' + pendingOnly, { credentials: 'same-origin' })
+                    .then(r => r.ok ? r.json() : Promise.reject(new Error('Không thể tải checklist')))
+                    .then(tasks => {
+                        checklistList.innerHTML = '';
+                        if (!Array.isArray(tasks) || tasks.length === 0) {
+                            if (checklistEmpty) checklistEmpty.hidden = false;
+                            return;
+                        }
+                        if (checklistEmpty) checklistEmpty.hidden = true;
+                        tasks.forEach(t => {
+                            const li = document.createElement('li');
+                            li.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--border-light);border-radius:var(--radius-md);background:var(--surface-raised);';
+
+                            const left = document.createElement('div');
+                            left.style.cssText = 'display:flex;align-items:center;gap:8px;min-width:0;flex:1;';
+
+                            const toggleBtn = document.createElement('button');
+                            toggleBtn.type = 'button';
+                            toggleBtn.className = t.completed ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm';
+                            toggleBtn.textContent = t.completed ? '✓' : '○';
+                            toggleBtn.addEventListener('click', function () {
+                                fetch('/groups/' + groupId + '/tasks/api/' + t.id + '/toggle', {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: csrfHeaders()
+                                }).then(() => loadChecklist());
+                            });
+
+                            const info = document.createElement('div');
+                            info.style.minWidth = '0';
+                            const title = document.createElement('div');
+                            title.textContent = t.title;
+                            title.style.fontSize = 'var(--text-sm)';
+                            if (t.completed) {
+                                title.style.textDecoration = 'line-through';
+                                title.style.color = 'var(--text-muted)';
+                            }
+                            info.appendChild(title);
+                            if (t.assigneeName || t.dueDate) {
+                                const meta = document.createElement('div');
+                                meta.className = 'text-muted';
+                                meta.style.fontSize = 'var(--text-xs)';
+                                const parts = [];
+                                if (t.assigneeName) parts.push('Phụ trách: ' + t.assigneeName);
+                                if (t.dueDate) parts.push('Hạn: ' + t.dueDate);
+                                meta.textContent = parts.join(' • ');
+                                info.appendChild(meta);
+                            }
+
+                            left.appendChild(toggleBtn);
+                            left.appendChild(info);
+
+                            const delBtn = document.createElement('button');
+                            delBtn.type = 'button';
+                            delBtn.className = 'btn btn--danger-outline btn--sm';
+                            delBtn.textContent = 'Xóa';
+                            delBtn.addEventListener('click', function () {
+                                fetch('/groups/' + groupId + '/tasks/api/' + t.id, {
+                                    method: 'DELETE',
+                                    credentials: 'same-origin',
+                                    headers: csrfHeaders()
+                                }).then(() => loadChecklist());
+                            });
+
+                            li.appendChild(left);
+                            li.appendChild(delBtn);
+                            checklistList.appendChild(li);
+                        });
+                    })
+                    .catch(() => {});
+            }
+
+            if (checklistToggleBtn) {
+                checklistToggleBtn.addEventListener('click', function () {
+                    setPanelOpen(checklistPanel.hidden);
+                });
+            }
+            if (checklistCloseBtn) checklistCloseBtn.addEventListener('click', () => setPanelOpen(false));
+            if (checklistPendingOnly) checklistPendingOnly.addEventListener('change', loadChecklist);
+            if (quickTaskForm) {
+                quickTaskForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const title = quickTaskTitle.value.trim();
+                    if (!title) return;
+                    fetch('/groups/' + groupId + '/tasks/api', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({ title: title })
+                    }).then(r => {
+                        if (r.ok) {
+                            quickTaskTitle.value = '';
+                            loadChecklist();
+                        }
+                    });
+                });
+            }
+
+            const aiSummaryBtn = document.getElementById('aiSummaryBtn');
+            const aiModal = document.getElementById('aiChecklistModal');
+            const aiClose = document.getElementById('aiChecklistClose');
+            const aiCancel = document.getElementById('aiChecklistCancel');
+            const aiMsg = document.getElementById('aiChecklistMessage');
+            const aiInsufficient = document.getElementById('aiChecklistInsufficient');
+            const aiInsufficientClose = document.getElementById('aiChecklistInsufficientClose');
+            const aiOpenManual = document.getElementById('aiChecklistOpenManual');
+            const aiForm = document.getElementById('aiChecklistForm');
+            const aiRows = document.getElementById('aiChecklistRows');
+            const aiAddRow = document.getElementById('aiChecklistAddRow');
+            const aiPostChat = document.getElementById('aiChecklistPostChat');
+            const aiError = document.getElementById('aiChecklistError');
+            const aiSaveBtn = document.getElementById('aiChecklistSaveBtn');
+
+            function closeAiModal() {
+                if (aiModal) aiModal.hidden = true;
+            }
+
+            function addDraftRow(titleText) {
+                const row = document.createElement('div');
+                row.className = 'ai-draft-row';
+                row.style.cssText = 'display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;';
+
+                const titleInput = document.createElement('input');
+                titleInput.type = 'text';
+                titleInput.maxLength = 255;
+                titleInput.required = true;
+                titleInput.className = 'form-field__input ai-draft-title';
+                titleInput.placeholder = 'Nội dung công việc...';
+                titleInput.value = titleText || '';
+
+                const assigneeSelect = document.createElement('select');
+                assigneeSelect.className = 'form-field__input ai-draft-assignee';
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = '-- Phụ trách --';
+                assigneeSelect.appendChild(emptyOpt);
+                if (Array.isArray(groupMembers)) {
+                    groupMembers.forEach(m => {
+                        const opt = document.createElement('option');
+                        opt.value = m.userId;
+                        opt.textContent = m.fullName;
+                        assigneeSelect.appendChild(opt);
+                    });
+                }
+
+                const dueInput = document.createElement('input');
+                dueInput.type = 'date';
+                dueInput.className = 'form-field__input ai-draft-due';
+                dueInput.setAttribute('aria-label', 'Hạn hoàn thành');
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn btn--danger-outline btn--sm';
+                removeBtn.textContent = 'Xóa';
+                removeBtn.addEventListener('click', () => row.remove());
+
+                row.appendChild(titleInput);
+                row.appendChild(assigneeSelect);
+                row.appendChild(dueInput);
+                row.appendChild(removeBtn);
+                aiRows.appendChild(row);
+            }
+
+            if (aiSummaryBtn) {
+                aiSummaryBtn.addEventListener('click', function () {
+                    aiModal.hidden = false;
+                    aiMsg.textContent = 'Đang phân tích các tin nhắn văn bản gần nhất của nhóm...';
+                    aiInsufficient.hidden = true;
+                    aiForm.hidden = true;
+                    aiError.hidden = true;
+                    aiRows.innerHTML = '';
+
+                    fetch('/chat/' + groupId + '/ai-checklist/preview', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders()
+                    })
+                        .then(async r => {
+                            const data = await r.json().catch(() => ({}));
+                            if (!r.ok) {
+                                throw new Error(data.message || 'Không thể tóm tắt chat lúc này.');
+                            }
+                            return data;
+                        })
+                        .then(data => {
+                            aiMsg.textContent = data.message || '';
+                            if (!data.enoughData) {
+                                aiInsufficient.hidden = false;
+                                aiForm.hidden = true;
+                                return;
+                            }
+                            const items = Array.isArray(data.items) && data.items.length > 0 ? data.items : [''];
+                            items.forEach(item => addDraftRow(item));
+                            aiForm.hidden = false;
+                        })
+                        .catch(err => {
+                            aiMsg.textContent = err.message || 'Không thể gọi AI lúc này.';
+                            aiInsufficient.hidden = false;
+                        });
+                });
+            }
+
+            if (aiClose) aiClose.addEventListener('click', closeAiModal);
+            if (aiCancel) aiCancel.addEventListener('click', closeAiModal);
+            if (aiInsufficientClose) aiInsufficientClose.addEventListener('click', closeAiModal);
+            if (aiOpenManual) {
+                aiOpenManual.addEventListener('click', function () {
+                    closeAiModal();
+                    setPanelOpen(true);
+                    if (quickTaskTitle) quickTaskTitle.focus();
+                });
+            }
+            if (aiAddRow) aiAddRow.addEventListener('click', () => addDraftRow(''));
+
+            if (aiForm) {
+                aiForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    aiError.hidden = true;
+                    const tasks = [];
+                    aiRows.querySelectorAll('.ai-draft-row').forEach(row => {
+                        const title = row.querySelector('.ai-draft-title').value.trim();
+                        if (!title) return;
+                        const assigneeVal = row.querySelector('.ai-draft-assignee').value;
+                        const dueVal = row.querySelector('.ai-draft-due').value;
+                        tasks.push({
+                            title: title,
+                            assigneeUserId: assigneeVal ? Number(assigneeVal) : null,
+                            dueDate: dueVal || null
+                        });
+                    });
+                    if (tasks.length === 0) {
+                        aiError.textContent = 'Vui lòng giữ lại ít nhất 1 công việc hợp lệ.';
+                        aiError.hidden = false;
+                        return;
+                    }
+                    aiSaveBtn.disabled = true;
+                    fetch('/chat/' + groupId + '/ai-checklist/save', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({
+                            tasks: tasks,
+                            postSummaryToChat: aiPostChat.checked
+                        })
+                    })
+                        .then(async r => {
+                            const data = await r.json().catch(() => ({}));
+                            if (!r.ok) throw new Error(data.message || 'Không thể lưu checklist.');
+                            return data;
+                        })
+                        .then(() => {
+                            closeAiModal();
+                            setPanelOpen(true);
+                        })
+                        .catch(err => {
+                            aiError.textContent = err.message || 'Có lỗi xảy ra khi lưu checklist.';
+                            aiError.hidden = false;
+                        })
+                        .finally(() => {
+                            aiSaveBtn.disabled = false;
+                        });
+                });
+            }
         })();
     </script>
 </div>

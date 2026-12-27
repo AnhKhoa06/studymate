@@ -4,6 +4,7 @@ import com.studymate.chat.dto.ChatMessageDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
 import java.util.Map;
 
 public interface ChatService {
@@ -25,6 +26,9 @@ public interface ChatService {
     Map<String, Integer> removeReaction(Long messageId, Long userId);
 
     Page<ChatMessageDto> getHistory(Long groupId, Long viewerUserId, Pageable pageable);
+
+    /** Lấy tối đa limit tin nhắn văn bản gần nhất (theo thứ tự cũ → mới) phục vụ AI tóm tắt */
+    List<String> getRecentTextMessagesForSummary(Long groupId, Long viewerUserId, int limit);
 
     Long getMessageGroupId(Long messageId);
 }
