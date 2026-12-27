@@ -9,12 +9,15 @@ import com.studymate.group.service.GroupService;
 import com.studymate.user.dto.ProfileViewDto;
 import com.studymate.user.service.ProfileService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -254,6 +257,34 @@ public class ChatServiceImpl implements ChatService {
                     m.getSentAt()
             );
         });
+    }
+
+    @Override
+    public List<String> getRecentTextMessagesForSummary(Long groupId, Long viewerUserId, int limit) {
+        if (!groupService.isGroupMember(viewerUserId, groupId)) {
+            throw new AccessDeniedException("Chỉ thành viên nhóm mới được tóm tắt lịch sử chat");
+        }
+        int safeLimit = Math.max(1, Math.min(limit, 40));
+        List<ChatMessage> recent = chatMessageRepository.findRecentTextMessages(groupId, PageRequest.of(0, safeLimit));
+        if (recent.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> senderIds = new LinkedHashSet<>();
+        recent.forEach(m -> senderIds.add(m.getSenderId()));
+        Map<Long, String> names = loadUserNames(senderIds);
+
+        List<ChatMessage> chronological = new ArrayList<>(recent);
+        Collections.reverse(chronological);
+
+        List<String> lines = new ArrayList<>(chronological.size());
+        for (ChatMessage m : chronological) {
+            String text = m.getContent() != null ? m.getContent().trim() : "";
+            if (!text.isEmpty()) {
+                String sender = names.getOrDefault(m.getSenderId(), "Sinh viên #" + m.getSenderId());
+                lines.add(sender + ": " + text);
+            }
+        }
+        return lines;
     }
 
     @Override

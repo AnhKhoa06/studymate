@@ -5,10 +5,12 @@ import com.studymate.chat.service.NotificationEventListener;
 import com.studymate.chat.service.NotificationService;
 import com.studymate.common.event.InvitationAcceptedEvent;
 import com.studymate.common.event.InvitationSentEvent;
+import com.studymate.common.event.SchedulePollFinalizedEvent;
 import com.studymate.group.dto.GroupSummaryDto;
 import com.studymate.group.service.GroupService;
 import com.studymate.room.event.BookingApprovedEvent;
 import com.studymate.room.event.BookingCancelledEvent;
+import com.studymate.room.event.BookingNoShowEvent;
 import com.studymate.room.event.BookingRejectedEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -99,5 +103,35 @@ class NotificationEventListenerTest {
                 eq(10L), eq(NotificationType.BOOKING_CANCELLED), anyString(), anyString(), eq("/bookings"));
         verify(notificationService).createNotification(
                 eq(20L), eq(NotificationType.BOOKING_CANCELLED), anyString(), anyString(), eq("/bookings"));
+    }
+
+    @Test
+    @DisplayName("BookingNoShowEvent tao thong bao cho tat ca thanh vien nhom")
+    void onBookingNoShow_notifiesAllGroupMembers() {
+        when(groupService.getMemberUserIds(1L)).thenReturn(List.of(10L, 20L));
+        LocalDateTime start = LocalDateTime.of(2026, 12, 27, 8, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 27, 10, 0);
+
+        listener.onBookingNoShow(new BookingNoShowEvent(7L, 2L, "B1-202", 1L, 10L, start, end));
+
+        verify(notificationService).createNotification(
+                eq(10L), eq(NotificationType.BOOKING_NO_SHOW), anyString(), anyString(), eq("/bookings"));
+        verify(notificationService).createNotification(
+                eq(20L), eq(NotificationType.BOOKING_NO_SHOW), anyString(), anyString(), eq("/bookings"));
+    }
+
+    @Test
+    @DisplayName("SchedulePollFinalizedEvent tao thong bao cho tat ca thanh vien nhom")
+    void onSchedulePollFinalized_notifiesAllGroupMembers() {
+        when(groupService.getMemberUserIds(1L)).thenReturn(List.of(10L, 20L));
+
+        listener.onSchedulePollFinalized(new SchedulePollFinalizedEvent(
+                1L, "Nhom OOP", 99L, "Chot lich tuan 10",
+                LocalDate.of(2026, 12, 28), LocalTime.of(9, 0), LocalTime.of(11, 0), 10L));
+
+        verify(notificationService).createNotification(
+                eq(10L), eq(NotificationType.SCHEDULE_POLL_FINALIZED), anyString(), anyString(), eq("/groups/1#polls"));
+        verify(notificationService).createNotification(
+                eq(20L), eq(NotificationType.SCHEDULE_POLL_FINALIZED), anyString(), anyString(), eq("/groups/1#polls"));
     }
 }

@@ -8,7 +8,9 @@ public enum NotificationType {
     MEMBER_LEFT("Thành viên rời nhóm"),
     BOOKING_APPROVED("Duyệt đặt phòng"),
     BOOKING_REJECTED("Từ chối đặt phòng"),
-    BOOKING_CANCELLED("Hủy đặt phòng");
+    BOOKING_CANCELLED("Hủy đặt phòng"),
+    BOOKING_NO_SHOW("Vắng mặt phòng học"),
+    SCHEDULE_POLL_FINALIZED("Chốt lịch họp nhóm");
 
     private final String displayName;
 

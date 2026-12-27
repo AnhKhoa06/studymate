@@ -6,9 +6,11 @@ import com.studymate.common.event.InvitationDeclinedEvent;
 import com.studymate.common.event.InvitationSentEvent;
 import com.studymate.common.event.MemberLeftEvent;
 import com.studymate.common.event.MemberRemovedEvent;
+import com.studymate.common.event.SchedulePollFinalizedEvent;
 import com.studymate.group.service.GroupService;
 import com.studymate.room.event.BookingApprovedEvent;
 import com.studymate.room.event.BookingCancelledEvent;
+import com.studymate.room.event.BookingNoShowEvent;
 import com.studymate.room.event.BookingRejectedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -145,6 +147,41 @@ public class NotificationEventListener {
                     "Lịch đặt phòng đã hủy",
                     "Lịch đặt phòng " + event.roomCode() + " (" + timeRange + ") của nhóm đã bị hủy.",
                     "/bookings"
+            );
+        }
+    }
+
+    @EventListener
+    public void onBookingNoShow(BookingNoShowEvent event) {
+        List<Long> recipients = groupService.getMemberUserIds(event.groupId());
+        if (recipients.isEmpty() && event.requestedByUserId() != null) {
+            recipients = List.of(event.requestedByUserId());
+        }
+        String timeRange = formatTimeRange(event.startTime(), event.endTime());
+        for (Long userId : recipients) {
+            notificationService.createNotification(
+                    userId,
+                    NotificationType.BOOKING_NO_SHOW,
+                    "Đặt phòng tự hủy do không check-in",
+                    "Phòng " + event.roomCode() + " (" + timeRange + ") đã chuyển sang vắng mặt do quá giờ check-in 15 phút và bị trừ điểm uy tín.",
+                    "/bookings"
+            );
+        }
+    }
+
+    @EventListener
+    public void onSchedulePollFinalized(SchedulePollFinalizedEvent event) {
+        List<Long> recipients = groupService.getMemberUserIds(event.groupId());
+        String timeLabel = event.meetingDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + " (" + event.startTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+                + " - " + event.endTime().format(DateTimeFormatter.ofPattern("HH:mm")) + ")";
+        for (Long userId : recipients) {
+            notificationService.createNotification(
+                    userId,
+                    NotificationType.SCHEDULE_POLL_FINALIZED,
+                    "Đã chốt lịch họp nhóm",
+                    "Nhóm \"" + event.groupName() + "\" đã chốt lịch \"" + event.pollTitle() + "\": " + timeLabel + ".",
+                    "/groups/" + event.groupId() + "#polls"
             );
         }
     }

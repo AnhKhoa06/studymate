@@ -12,7 +12,8 @@
         </div>
         <div class="inline-form">
             <a th:href="@{/groups}" class="btn btn--secondary">Quay lại danh sách</a>
-            <a th:if="${group.viewerIsLeader}" th:href="@{/bookings}" class="btn btn--primary">Đặt phòng cho nhóm</a>
+            <a th:href="@{/chat(groupId=${group.id})}" class="btn btn--secondary">Mở chat nhóm</a>
+            <a th:if="${group.viewerIsLeader}" th:href="@{/bookings(groupId=${group.id})}" class="btn btn--primary">Đặt phòng cho nhóm</a>
             <form th:if="${group.viewerIsLeader}" th:action="@{/groups/{id}/delete(id=${group.id})}" method="post" class="inline-form"
                   data-confirm-title="Xóa nhóm học"
                   th:attr="data-confirm=|Bạn có chắc chắn muốn xóa nhóm ${group.name}? Toàn bộ dữ liệu thành viên, lời mời và tin nhắn của nhóm sẽ bị xóa.|">
@@ -132,8 +133,228 @@
         </div>
     </section>
 
+    <!-- Cong viec nhom (Checklist) -->
+    <section class="card" id="tasks">
+        <div class="admin-header" style="margin-bottom: var(--space-3);">
+            <div>
+                <h2 class="profile-section__title" style="margin-bottom: 0;"
+                    th:text="|Công việc nhóm (${pendingTaskCount} chưa xong)|"></h2>
+                <p class="text-muted" style="font-size: var(--text-xs); margin: var(--space-1) 0 0;">
+                    Quản lý đầu việc thủ công hoặc lưu trực tiếp từ tính năng AI tóm tắt chat.
+                </p>
+            </div>
+            <div class="inline-form">
+                <a th:href="@{/groups/{id}(id=${group.id}, pendingOnly=false)} + '#tasks'"
+                   th:class="${!pendingOnly} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'">Tất cả</a>
+                <a th:href="@{/groups/{id}(id=${group.id}, pendingOnly=true)} + '#tasks'"
+                   th:class="${pendingOnly} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'">Chưa xong</a>
+                <a th:href="@{/chat(groupId=${group.id})}" class="btn btn--secondary btn--sm">AI tóm tắt chat</a>
+            </div>
+        </div>
+
+        <form th:action="@{/groups/{id}/tasks(id=${group.id})}" th:object="${taskForm}" method="post"
+              style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: var(--space-2); align-items: end; margin-bottom: var(--space-4);">
+            <div class="form-field" style="margin-bottom: 0;">
+                <label class="form-field__label" for="newTaskTitle">Nội dung công việc <span class="required">*</span></label>
+                <input class="form-field__input" type="text" id="newTaskTitle" th:field="*{title}"
+                       maxlength="255" required placeholder="VD: Chuẩn bị slide chương 3">
+            </div>
+            <div class="form-field" style="margin-bottom: 0;">
+                <label class="form-field__label" for="newTaskAssignee">Phụ trách</label>
+                <select class="form-field__input" id="newTaskAssignee" th:field="*{assigneeUserId}">
+                    <option value="">-- Chưa phân công --</option>
+                    <option th:each="m : ${group.members}" th:value="${m.userId}" th:text="${m.fullName}"></option>
+                </select>
+            </div>
+            <div class="form-field" style="margin-bottom: 0;">
+                <label class="form-field__label" for="newTaskDue">Hạn chót</label>
+                <input class="form-field__input" type="date" id="newTaskDue" th:field="*{dueDate}">
+            </div>
+            <button type="submit" class="btn btn--primary">Thêm việc</button>
+        </form>
+
+        <p class="text-muted" th:if="${#lists.isEmpty(tasks)}" style="margin: 0;">
+            Chưa có công việc nào phù hợp bộ lọc hiện tại.
+        </p>
+
+        <ul th:if="${!#lists.isEmpty(tasks)}" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2);">
+            <li th:each="t : ${tasks}" class="task-row"
+                style="border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md); padding: var(--space-3); background: var(--surface-raised);">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex: 1;">
+                        <form th:action="@{/groups/{gid}/tasks/{tid}/toggle(gid=${group.id}, tid=${t.id})}" method="post" class="inline-form">
+                            <button type="submit"
+                                    th:class="${t.completed} ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'"
+                                    th:attr="aria-label=${t.completed ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}"
+                                    th:text="${t.completed ? '✓' : '○'}"></button>
+                        </form>
+                        <div style="min-width: 0;">
+                            <div th:style="${t.completed} ? 'text-decoration: line-through; color: var(--text-muted);' : 'font-weight: 500;'"
+                                 th:text="${t.title}"></div>
+                            <div class="text-muted" style="font-size: var(--text-xs); display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: 2px;">
+                                <span th:if="${t.assigneeName != null}" th:text="|Phụ trách: ${t.assigneeName}|"></span>
+                                <span th:if="${t.dueDate != null}" th:text="|Hạn: ${#temporals.format(t.dueDate, 'dd/MM/yyyy')}|"></span>
+                                <span class="status-pill" th:if="${t.sourceType.name() == 'AI_SUMMARY'}">AI tóm tắt</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="inline-form">
+                        <button type="button" class="btn btn--secondary btn--sm task-edit-toggle"
+                                th:attr="data-task-id=${t.id}">Sửa</button>
+                        <form th:action="@{/groups/{gid}/tasks/{tid}/delete(gid=${group.id}, tid=${t.id})}" method="post" class="inline-form"
+                              data-confirm-title="Xóa công việc"
+                              th:attr="data-confirm=|Bạn có chắc chắn muốn xóa công việc '${t.title}'?|">
+                            <button type="submit" class="btn btn--danger-outline btn--sm">Xóa</button>
+                        </form>
+                    </div>
+                </div>
+                <form th:action="@{/groups/{gid}/tasks/{tid}/update(gid=${group.id}, tid=${t.id})}" method="post"
+                      th:id="|task-edit-form-${t.id}|" hidden
+                      style="margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-width) dashed var(--border-light); display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto auto; gap: var(--space-2); align-items: end;">
+                    <div class="form-field" style="margin-bottom: 0;">
+                        <label class="form-field__label" th:for="|edit-title-${t.id}|">Nội dung</label>
+                        <input class="form-field__input" type="text" name="title" th:id="|edit-title-${t.id}|"
+                               th:value="${t.title}" maxlength="255" required>
+                    </div>
+                    <div class="form-field" style="margin-bottom: 0;">
+                        <label class="form-field__label" th:for="|edit-assignee-${t.id}|">Phụ trách</label>
+                        <select class="form-field__input" name="assigneeUserId" th:id="|edit-assignee-${t.id}|">
+                            <option value="">-- Chưa phân công --</option>
+                            <option th:each="m : ${group.members}" th:value="${m.userId}" th:text="${m.fullName}"
+                                    th:selected="${t.assigneeUserId != null and t.assigneeUserId == m.userId}"></option>
+                        </select>
+                    </div>
+                    <div class="form-field" style="margin-bottom: 0;">
+                        <label class="form-field__label" th:for="|edit-due-${t.id}|">Hạn chót</label>
+                        <input class="form-field__input" type="date" name="dueDate" th:id="|edit-due-${t.id}|"
+                               th:value="${t.dueDate}">
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--sm">Lưu</button>
+                    <button type="button" class="btn btn--secondary btn--sm task-edit-cancel"
+                            th:attr="data-task-id=${t.id}">Hủy</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Binh chon chot lich hop nhom -->
+    <section class="card" id="polls">
+        <div class="admin-header" style="margin-bottom: var(--space-3);">
+            <div>
+                <h2 class="profile-section__title" style="margin-bottom: 0;">Bình chọn chốt lịch họp nhóm</h2>
+                <p class="text-muted" style="font-size: var(--text-xs); margin: var(--space-1) 0 0;">
+                    Đề xuất 2–4 khung giờ để cả nhóm biểu quyết. Trưởng nhóm có thể chốt lịch và chuyển thẳng sang trang đặt phòng.
+                </p>
+            </div>
+        </div>
+
+        <details style="margin-bottom: var(--space-4); border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md); padding: var(--space-3); background: var(--surface);">
+            <summary style="cursor: pointer; font-weight: 600;">+ Tạo bình chọn lịch họp mới</summary>
+            <form th:action="@{/groups/{id}/polls(id=${group.id})}" method="post" style="margin-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3);">
+                <div class="form-field" style="margin-bottom: 0;">
+                    <label class="form-field__label" for="pollTitle">Tiêu đề bình chọn <span class="required">*</span></label>
+                    <input class="form-field__input" type="text" id="pollTitle" name="title"
+                           maxlength="200" required placeholder="VD: Chốt buổi họp ôn giữa kỳ tuần này">
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2);">
+                    <div th:each="idx : ${#numbers.sequence(0, 3)}"
+                         style="border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md); padding: var(--space-2); background: var(--surface-raised);">
+                        <div style="font-size: var(--text-xs); font-weight: 600; margin-bottom: var(--space-1);"
+                             th:text="${idx < 2 ? 'Khung giờ ' + (idx + 1) + ' *' : 'Khung giờ ' + (idx + 1) + ' (tùy chọn)'}"></div>
+                        <div style="display: flex; flex-direction: column; gap: var(--space-1);">
+                            <input class="form-field__input" type="date" th:name="|options[${idx}].meetingDate|" th:required="${idx < 2}" aria-label="Ngày họp">
+                            <div style="display: flex; gap: var(--space-1);">
+                                <input class="form-field__input" type="time" th:name="|options[${idx}].startTime|" th:required="${idx < 2}" aria-label="Giờ bắt đầu">
+                                <input class="form-field__input" type="time" th:name="|options[${idx}].endTime|" th:required="${idx < 2}" aria-label="Giờ kết thúc">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn--primary">Tạo bình chọn</button>
+                </div>
+            </form>
+        </details>
+
+        <p class="text-muted" th:if="${#lists.isEmpty(polls)}" style="margin: 0;">
+            Chưa có bình chọn lịch họp nào. Hãy tạo một bình chọn mới ở trên để cả nhóm thống nhất giờ học.
+        </p>
+
+        <div th:if="${!#lists.isEmpty(polls)}" style="display: flex; flex-direction: column; gap: var(--space-3);">
+            <article th:each="poll : ${polls}"
+                     style="border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md); padding: var(--space-4); background: var(--surface-raised);">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap;">
+                    <h3 style="margin: 0; font-size: var(--text-md);" th:text="${poll.title}"></h3>
+                    <span th:class="${poll.status.name() == 'OPEN'} ? 'status-pill status-pill--active' : 'status-pill'"
+                          th:text="${poll.status.displayName}"></span>
+                </div>
+
+                <!-- Khi poll dang mo: form binh chon nhieu khung gio -->
+                <form th:if="${poll.status.name() == 'OPEN'}"
+                      th:action="@{/groups/{gid}/polls/{pid}/vote(gid=${group.id}, pid=${poll.id})}" method="post"
+                      style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div th:each="opt : ${poll.options}"
+                         th:style="${poll.maxVotes > 0 and opt.voteCount == poll.maxVotes}
+                             ? 'display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border: 2px solid var(--primary); border-radius: var(--radius-md); background: var(--overlay);'
+                             : 'display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md);'">
+                        <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer; flex: 1; min-width: 200px;">
+                            <input type="checkbox" name="optionIds" th:value="${opt.id}" th:checked="${opt.votedByMe}">
+                            <span>
+                                <strong class="time"
+                                        th:text="|${#temporals.format(opt.meetingDate, 'dd/MM/yyyy')} • ${#temporals.format(opt.startTime, 'HH:mm')} - ${#temporals.format(opt.endTime, 'HH:mm')}|"></strong>
+                                <span class="text-muted" style="font-size: var(--text-xs); display: block;"
+                                      th:text="${opt.voteCount > 0 ? opt.voteCount + ' lượt chọn: ' + #strings.listJoin(opt.voterNames, ', ') : 'Chưa có lượt chọn'}"></span>
+                            </span>
+                        </label>
+                        <button th:if="${group.viewerIsLeader}" type="submit"
+                                th:formaction="@{/groups/{gid}/polls/{pid}/finalize(gid=${group.id}, pid=${poll.id})}"
+                                name="optionId" th:value="${opt.id}"
+                                class="btn btn--primary btn--sm">Chốt lịch &amp; Đặt phòng</button>
+                    </div>
+                    <div style="margin-top: var(--space-1);">
+                        <button type="submit" class="btn btn--secondary btn--sm">Lưu bình chọn của tôi</button>
+                    </div>
+                </form>
+
+                <!-- Khi poll da dong -->
+                <div th:if="${poll.status.name() == 'CLOSED'}" style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div th:each="opt : ${poll.options}"
+                         th:style="${opt.selected}
+                             ? 'display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border: 2px solid var(--primary); border-radius: var(--radius-md); background: var(--overlay);'
+                             : 'display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--border-light); border-radius: var(--radius-md);'">
+                        <div>
+                            <strong class="time"
+                                    th:text="|${#temporals.format(opt.meetingDate, 'dd/MM/yyyy')} • ${#temporals.format(opt.startTime, 'HH:mm')} - ${#temporals.format(opt.endTime, 'HH:mm')}|"></strong>
+                            <span class="status-pill status-pill--active" th:if="${opt.selected}" style="margin-left: var(--space-2);">Đã chốt</span>
+                            <div class="text-muted" style="font-size: var(--text-xs);"
+                                 th:text="${opt.voteCount > 0 ? opt.voteCount + ' lượt chọn: ' + #strings.listJoin(opt.voterNames, ', ') : 'Chưa có lượt chọn'}"></div>
+                        </div>
+                        <a th:if="${opt.selected and group.viewerIsLeader}"
+                           th:href="@{/bookings(groupId=${group.id}, date=${opt.meetingDate}, startTime=${#temporals.format(opt.startTime, 'HH:mm')}, endTime=${#temporals.format(opt.endTime, 'HH:mm')})}"
+                           class="btn btn--primary btn--sm">Đặt phòng khung giờ này</a>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
     <script>
         (function () {
+            document.querySelectorAll('.task-edit-toggle').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const id = btn.getAttribute('data-task-id');
+                    const form = document.getElementById('task-edit-form-' + id);
+                    if (form) form.hidden = !form.hidden;
+                });
+            });
+            document.querySelectorAll('.task-edit-cancel').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const id = btn.getAttribute('data-task-id');
+                    const form = document.getElementById('task-edit-form-' + id);
+                    if (form) form.hidden = true;
+                });
+            });
+
             document.querySelectorAll('.inline-max-wrap').forEach(function (wrap) {
                 const view = wrap.querySelector('.inline-max-view');
                 const trigger = wrap.querySelector('.inline-max-trigger');
